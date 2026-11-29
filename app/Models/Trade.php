@@ -5,8 +5,29 @@ namespace App\Models;
 use App\Enums\OrderSide;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** Một lần khớp lệnh. Không sửa, không xóa (BR-06). */
+/**
+ * Một lần khớp lệnh. Không sửa, không xóa (BR-06). Lưu tỷ lệ phí, thuế áp dụng (BR-13).
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property int $user_id
+ * @property int $stock_id
+ * @property OrderSide $side
+ * @property int $quantity
+ * @property int $price
+ * @property int $value
+ * @property int $fee
+ * @property int $tax
+ * @property string $fee_rate
+ * @property string $tax_rate
+ * @property int|null $realized_pnl
+ * @property Carbon $executed_at
+ * @property-read Order $order
+ * @property-read User $user
+ * @property-read Stock $stock
+ */
 class Trade extends Model
 {
     public $timestamps = false;
@@ -32,16 +53,19 @@ class Trade extends Model
         ];
     }
 
+    /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Stock, $this> */
     public function stock(): BelongsTo
     {
         return $this->belongsTo(Stock::class);

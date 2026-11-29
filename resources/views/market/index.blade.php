@@ -5,9 +5,10 @@
 @section('content')
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <h1 class="h4 mb-0 me-auto">Bảng giá mô phỏng</h1>
-    <span class="badge {{ $marketOpen ? 'text-bg-success' : 'text-bg-danger' }}">{{ $marketOpen ? 'Phiên đang mở' : 'Phiên đã đóng' }}</span>
+    <span class="badge {{ $marketOpen ? 'text-bg-success' : 'text-bg-danger' }}" id="market-status" title="{{ $statusLabel }}">{{ $marketOpen ? 'Phiên đang mở' : 'Phiên đã đóng' }}</span>
     <span class="small text-secondary">
-        Nguồn: giá mô phỏng · Cập nhật lần cuối: <span class="num">@datetime($lastUpdate)</span>
+        Nguồn: giá mô phỏng · Cập nhật lần cuối: <span class="num" id="market-updated">@datetime($lastUpdate)</span>
+        · <span id="live-indicator">Tự cập nhật</span>
     </span>
 </div>
 
@@ -54,16 +55,16 @@
             @forelse ($stocks as $stock)
                 <tr>
                     <td>
-                        <a href="{{ route('market.show', $stock->symbol) }}" class="fw-bold text-decoration-none num {{ $stock->priceClass() }}">{{ $stock->symbol }}</a>
+                        <a href="{{ route('market.show', $stock->symbol) }}" class="fw-bold text-decoration-none num {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="symbol">{{ $stock->symbol }}</a>
                         @if (! $stock->isTradable())<span class="badge text-bg-warning">{{ $stock->status->label() }}</span>@endif
                     </td>
                     <td class="small">{{ $stock->name }}</td>
                     <td class="text-end num px-ceil">@money($stock->ceiling_price)</td>
                     <td class="text-end num px-ref">@money($stock->reference_price)</td>
                     <td class="text-end num px-floor">@money($stock->floor_price)</td>
-                    <td class="text-end num fw-semibold {{ $stock->priceClass() }}">@money($stock->last_price)</td>
-                    <td class="text-end num {{ $stock->priceClass() }}">{{ \App\Support\Format::signed($stock->change()) }} ({{ \App\Support\Format::percent($stock->changePercent()) }})</td>
-                    <td class="text-end num">@money($stock->volume)</td>
+                    <td class="text-end num fw-semibold {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="last_price">@money($stock->last_price)</td>
+                    <td class="text-end num {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="change_text">{{ \App\Support\Format::signed($stock->change()) }} ({{ \App\Support\Format::percent($stock->changePercent()) }})</td>
+                    <td class="text-end num" data-live="{{ $stock->symbol }}" data-field="volume">@money($stock->volume)</td>
                 </tr>
             @empty
                 <tr><td colspan="8" class="text-center text-secondary py-5">Không tìm thấy mã nào phù hợp. Thử từ khóa khác hoặc xóa bộ lọc.</td></tr>
@@ -74,3 +75,5 @@
 </div>
 <div class="mt-3">{{ $stocks->links() }}</div>
 @endsection
+
+@include('partials.live-prices', ['symbols' => $stocks->pluck('symbol')->all()])

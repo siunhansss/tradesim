@@ -25,7 +25,7 @@ class PortfolioSnapshotter
     {
         $date ??= now(config('tradesim.display_timezone'));
         $day = $date->toDateString();
-        $run = JobRun::query()->create(['job' => 'tradesim:snapshot', 'status' => 'running', 'details' => ['actor' => $actor, 'date' => $day], 'started_at' => now()]);
+        $run = JobRun::query()->create(['job' => 'tradesim:snapshot', 'status' => 'running', 'run_date' => $day, 'details' => ['actor' => $actor, 'date' => $day], 'started_at' => now()]);
 
         try {
             $count = 0;
@@ -58,6 +58,7 @@ class PortfolioSnapshotter
                     'cash' => $s['cash'],
                     'stock_value' => $s['stock_value'],
                     'total_assets' => $s['total_assets'],
+                    'net_invested' => $s['net_invested'],
                     'realized_pnl' => $s['realized'],
                     'unrealized_pnl' => $s['unrealized'],
                 ],

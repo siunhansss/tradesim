@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\WalletService;
 use Database\Seeders\MarketSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -30,7 +31,10 @@ class SettingTest extends TestCase
     private function validData(array $overrides = []): array
     {
         return array_merge([
-            'market_open' => '1',
+            'market_mode' => 'open',
+            'trading_sessions' => '09:00-11:30,13:00-14:45',
+            'price_interval_seconds' => 30,
+            'snapshot_time' => '15:05',
             'fee_percent' => '0,15',
             'tax_percent' => '0,1',
             'initial_capital' => 100_000_000,
@@ -58,7 +62,7 @@ class SettingTest extends TestCase
     public function test_admin_updates_settings_and_changes_are_audited(): void
     {
         $this->actingAs($this->admin)
-            ->put('/admin/settings', $this->validData(['market_open' => '0', 'fee_percent' => '0,2', 'initial_capital' => 50_000_000]))
+            ->put('/admin/settings', $this->validData(['market_mode' => 'closed', 'fee_percent' => '0,2', 'initial_capital' => 50_000_000]))
             ->assertRedirect(route('admin.settings.edit'))->assertSessionHas('success');
 
         $this->assertFalse(MarketSetting::isMarketOpen());
@@ -67,13 +71,24 @@ class SettingTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'settings.update', 'user_id' => $this->admin->id]);
     }
 
-    public function test_unchecked_switch_closes_market(): void
+    public function test_auto_mode_follows_trading_sessions(): void
     {
-        $data = $this->validData();
-        unset($data['market_open']);   // trình duyệt không gửi checkbox khi bỏ chọn
+        $this->actingAs($this->admin)->put('/admin/settings', $this->validData(['market_mode' => 'auto']))->assertSessionHasNoErrors();
 
-        $this->actingAs($this->admin)->put('/admin/settings', $data)->assertSessionHasNoErrors();
-        $this->assertFalse(MarketSetting::isMarketOpen());
+        // Giờ Việt Nam (UTC+7): thứ Hai 10:00 và 13:30 mở; 12:00, 15:00 và thứ Bảy đóng (mục 6.2).
+        $at = fn (string $local) => Carbon::parse($local, 'Asia/Ho_Chi_Minh');
+        $this->assertTrue(MarketSetting::isMarketOpen($at('2026-11-30 10:00')));
+        $this->assertTrue(MarketSetting::isMarketOpen($at('2026-11-30 13:30')));
+        $this->assertFalse(MarketSetting::isMarketOpen($at('2026-11-30 12:00')));
+        $this->assertFalse(MarketSetting::isMarketOpen($at('2026-11-30 14:45')));
+        $this->assertFalse(MarketSetting::isMarketOpen($at('2026-11-28 10:00')));
+    }
+
+    public function test_invalid_session_schedule_is_rejected(): void
+    {
+        $this->actingAs($this->admin)->from('/admin/settings')
+            ->put('/admin/settings', $this->validData(['trading_sessions' => '11:30-09:00', 'price_interval_seconds' => 2, 'snapshot_time' => '25:00', 'market_mode' => 'x']))
+            ->assertSessionHasErrors(['trading_sessions', 'price_interval_seconds', 'snapshot_time', 'market_mode']);
     }
 
     public function test_invalid_settings_are_rejected(): void

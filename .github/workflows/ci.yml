@@ -7,7 +7,7 @@ on:
 
 jobs:
   tests:
-    name: Pint + kiểm thử (PHP 8.4, MySQL 8.4)
+    name: Pint + Larastan + kiểm thử (PHP 8.4, MySQL 8.4)
     runs-on: ubuntu-latest
 
     services:
@@ -44,6 +44,9 @@ jobs:
       - name: Kiểm tra định dạng mã (Pint)
         run: vendor/bin/pint --test
 
+      - name: Phân tích tĩnh (Larastan cấp 5)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
       - name: Chạy kiểm thử trên MySQL
         env:
           DB_CONNECTION: mysql
@@ -53,3 +56,16 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: password
         run: php artisan test
+
+      # Mục 8.4: 20 yêu cầu đặt lệnh song song không làm âm số dư hay cổ phiếu, sau đó đối soát.
+      - name: Kiểm thử đồng thời trên MySQL
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: tradesim_test
+          DB_USERNAME: root
+          DB_PASSWORD: password
+        run: |
+          php artisan migrate:fresh --seed --force
+          php artisan tradesim:concurrency-test --orders=20

@@ -39,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Giới hạn tần suất (mục 8.2).
         RateLimiter::for('orders', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
+        // REST API chỉ đọc: 60 yêu cầu mỗi phút cho mỗi người dùng (FR-26).
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
 
         Blade::directive('money', fn (string $expr) => "<?php echo e(\\App\\Support\\Format::money($expr)); ?>");
         Blade::directive('datetime', fn (string $expr) => "<?php echo e(\\App\\Support\\Format::datetime($expr)); ?>");

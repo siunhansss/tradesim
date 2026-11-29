@@ -6,6 +6,7 @@ use App\Enums\StockStatus;
 use App\Models\MarketSetting;
 use App\Models\Stock;
 use App\Support\Format;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -48,6 +49,41 @@ class MarketController extends Controller
             'industries' => Stock::query()->visible()->whereNotNull('industry')->distinct()->orderBy('industry')->pluck('industry'),
             'lastUpdate' => $lastUpdate ? Carbon::parse($lastUpdate) : null,
             'marketOpen' => MarketSetting::isMarketOpen(),
+            'statusLabel' => MarketSetting::statusLabel(),
+        ]);
+    }
+
+    /**
+     * Giá mới nhất dạng JSON cho bảng giá tự cập nhật (FR-25). Công khai như trang bảng giá.
+     * Trả kèm nguồn và thời điểm giá (BR-12).
+     */
+    public function live(Request $request): JsonResponse
+    {
+        $filters = $request->validate(['symbols' => ['nullable', 'string', 'max:1000']]);
+        $symbols = collect(explode(',', strtoupper((string) ($filters['symbols'] ?? ''))))
+            ->map(fn ($s) => trim($s))->filter()->take(100)->values();
+
+        $open = MarketSetting::isMarketOpen();
+        $stocks = Stock::query()->visible()
+            ->when($symbols->isNotEmpty(), fn ($q) => $q->whereIn('symbol', $symbols))
+            ->get();
+        $lastUpdate = $stocks->max('last_price_at');
+
+        return response()->json([
+            'open' => $open,
+            'status' => MarketSetting::statusLabel(),
+            'updated_at_text' => Format::datetime($lastUpdate),
+            'stocks' => $stocks->map(fn (Stock $s) => [
+                'symbol' => $s->symbol,
+                'last_price' => $s->last_price,
+                'change' => $s->change(),
+                'change_text' => Format::signed($s->change()).' ('.Format::percent($s->changePercent()).')',
+                'volume' => $s->volume,
+                'price_class' => $s->priceClass(),
+                'price_source' => $s->price_source,
+                'price_at_text' => Format::datetime($s->last_price_at),
+                'stale' => $s->isStale($open),
+            ])->values()->all(),
         ]);
     }
 

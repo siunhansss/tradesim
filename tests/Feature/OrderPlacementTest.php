@@ -197,11 +197,11 @@ class OrderPlacementTest extends TestCase
 
     public function test_closed_market_and_halted_stock_are_rejected(): void
     {
-        MarketSetting::put('market_open', '0');
+        MarketSetting::put('market_mode', 'closed');
         $this->order([])->assertSessionHas('error');
         $this->assertSame('Thị trường mô phỏng đang đóng cửa.', Order::query()->latest('id')->first()->reject_reason);
 
-        MarketSetting::put('market_open', '1');
+        MarketSetting::put('market_mode', 'open');
         $this->stock->update(['status' => 'halted']);
         $this->order([])->assertSessionHas('error');
         $this->assertSame('Mã HPG đang ngừng giao dịch.', Order::query()->latest('id')->first()->reject_reason);

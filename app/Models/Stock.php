@@ -8,7 +8,28 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * Mã cổ phiếu và giá gần nhất (M02).
+ *
+ * @property int $id
+ * @property string $symbol
+ * @property string $name
+ * @property string $exchange
+ * @property string|null $industry
+ * @property string|null $description
+ * @property int $reference_price
+ * @property int $ceiling_price
+ * @property int $floor_price
+ * @property int $last_price
+ * @property int $volume
+ * @property Carbon|null $last_price_at
+ * @property string $price_source
+ * @property StockStatus $status
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class Stock extends Model
 {
     /** @use HasFactory<StockFactory> */
@@ -16,6 +37,9 @@ class Stock extends Model
 
     /** Biên độ dao động HOSE: ±7% so với giá tham chiếu. */
     public const PRICE_BAND = 0.07;
+
+    /** Trong phiên, giá không được cập nhật quá số phút này thì coi là đã cũ. */
+    public const STALE_MINUTES = 5;
 
     protected $fillable = [
         'symbol', 'name', 'exchange', 'industry', 'description',
@@ -58,29 +82,48 @@ class Stock extends Model
         ];
     }
 
+    /** @return HasMany<StockPrice, $this> */
     public function prices(): HasMany
     {
         return $this->hasMany(StockPrice::class);
     }
 
+    /** @return HasMany<Order, $this> */
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
     }
 
+    /** @return HasMany<Trade, $this> */
     public function trades(): HasMany
     {
         return $this->hasMany(Trade::class);
     }
 
+    /** @return HasMany<Holding, $this> */
     public function holdings(): HasMany
     {
         return $this->hasMany(Holding::class);
     }
 
+    /** @return HasMany<PriceAlert, $this> */
     public function priceAlerts(): HasMany
     {
         return $this->hasMany(PriceAlert::class);
+    }
+
+    /**
+     * Giá đã cũ (quy trình 5.2, 5.9a): chưa từng có giá, hoặc phiên đang mở mà giá không được
+     * cập nhật quá STALE_MINUTES phút. Ngoài phiên, giá đóng cửa là giá định giá hợp lệ (mục 6.2).
+     */
+    public function isStale(?bool $marketOpen = null): bool
+    {
+        if ($this->last_price_at === null) {
+            return true;
+        }
+        $marketOpen ??= MarketSetting::isMarketOpen();
+
+        return $marketOpen && $this->last_price_at->lt(now()->subMinutes(self::STALE_MINUTES));
     }
 
     /** Mã hiển thị trên bảng giá (đang giao dịch hoặc tạm ngừng). */

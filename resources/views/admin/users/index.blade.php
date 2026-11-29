@@ -65,6 +65,7 @@
                     <td class="text-end num">@money($u->orders_count)</td>
                     <td class="num small">@datetime($u->created_at)</td>
                     <td class="text-end text-nowrap">
+                        @if ($u->wallet)<a href="{{ route('admin.users.show', $u) }}" class="btn btn-sm btn-outline-secondary" title="Mỗi lần xem được ghi nhật ký (BR-17)">Tài chính</a>@endif
                         <a href="{{ route('admin.users.edit', $u) }}" class="btn btn-sm btn-outline-primary">Sửa</a>
                         @if ($u->id !== auth()->id())
                             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-user-{{ $u->id }}">Xóa</button>

@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: TradeSim REST API (chỉ đọc)
+  version: 1.0.0
+  description: |
+    API chỉ đọc cho bảng giá và danh mục của TradeSim (FR-26, thiết kế mục 6.5).
+
+    - Xác thực bằng token Laravel Sanctum: tạo token ở trang **Token API** (`/api-tokens`) rồi gửi
+      header `Authorization: Bearer <token>` và `Accept: application/json`.
+    - Quyền của token: `prices:read` cho `/prices`, `portfolio:read` cho `/portfolio`.
+    - Giới hạn 60 yêu cầu mỗi phút cho mỗi token.
+    - Tiền tính bằng số nguyên đồng VND **ảo**; đây là môi trường mô phỏng phục vụ học tập.
+    - Giá luôn kèm nguồn và thời điểm (BR-12). `stale = true` khi phiên đang mở mà giá chưa cập nhật quá 5 phút.
+  license:
+    name: MIT
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /prices:
+    get:
+      summary: Bảng giá mô phỏng
+      operationId: listPrices
+      parameters:
+        - name: symbols
+          in: query
+          required: false
+          description: Danh sách mã, phân cách bằng dấu phẩy (ví dụ `HPG,FPT`). Bỏ trống để lấy mọi mã đang hiển thị.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Danh sách mã và giá gần nhất
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Vượt giới hạn tần suất
+  /portfolio:
+    get:
+      summary: Danh mục của chủ token
+      operationId: showPortfolio
+      description: Chỉ trả về dữ liệu của chính người sở hữu token (BR-17). Công thức theo mục 6.2 của đặc tả.
+      responses:
+        '200':
+          description: Tổng quan tài sản và danh sách nắm giữ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Portfolio'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token Sanctum dạng `<id>|<chuỗi ngẫu nhiên>`
+  responses:
+    Unauthenticated:
+      description: Thiếu hoặc sai token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Token không có quyền cần thiết hoặc tài khoản bị khóa
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+    PriceList:
+      type: object
+      properties:
+        market:
+          type: object
+          properties:
+            open:
+              type: boolean
+            status:
+              type: string
+              example: Phiên đang mở · theo lịch 09:00–11:30, 13:00–14:45, T2–T6
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Price'
+        disclaimer:
+          type: string
+    Price:
+      type: object
+      properties:
+        symbol: { type: string, example: HPG }
+        name: { type: string }
+        exchange: { type: string, example: HOSE }
+        status: { type: string, enum: [active, halted] }
+        reference_price: { type: integer, example: 26000 }
+        ceiling_price: { type: integer, example: 27800 }
+        floor_price: { type: integer, example: 24200 }
+        last_price: { type: integer, example: 26350 }
+        change: { type: integer, example: 350 }
+        change_percent: { type: number, example: 1.35 }
+        volume: { type: integer }
+        price_source: { type: string, example: Giá mô phỏng (Price Engine) }
+        price_at: { type: string, format: date-time, nullable: true }
+        stale: { type: boolean }
+    Portfolio:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            cash: { type: integer, description: Tiền mặt, đã gồm tiền đang giữ }
+            reserved: { type: integer }
+            available: { type: integer }
+            stock_value: { type: integer }
+            total_assets: { type: integer }
+            net_invested: { type: integer }
+            realized_pnl: { type: integer }
+            unrealized_pnl: { type: integer }
+            roi_percent: { type: number }
+            cash_weight_percent: { type: number }
+            holdings:
+              type: array
+              items:
+                type: object
+                properties:
+                  symbol: { type: string }
+                  quantity: { type: integer }
+                  available_quantity: { type: integer }
+                  average_cost: { type: number }
+                  total_cost: { type: integer }
+                  valuation_price: { type: integer }
+                  price_at: { type: string, format: date-time, nullable: true }
+                  value: { type: integer }
+                  unrealized_pnl: { type: integer }
+                  realized_pnl: { type: integer }
+                  weight_percent: { type: number }
+        currency:
+          type: string
+        disclaimer:
+          type: string

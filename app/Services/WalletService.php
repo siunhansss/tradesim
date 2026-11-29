@@ -45,6 +45,40 @@ class WalletService
     }
 
     /**
+     * Điều chỉnh vốn có lý do và dấu vết kiểm toán (quy trình 5.8, thiết kế mục 5.3).
+     * Bút toán ADJUST được tính vào vốn đầu tư ròng (mục 6.2) nên đẳng thức BR-15 vẫn giữ.
+     *
+     * @throws \DomainException khi điều chỉnh làm số dư khả dụng âm (BR-02)
+     */
+    public function adjust(Wallet $wallet, int $amount, string $reason, User $admin): Wallet
+    {
+        try {
+            return DB::transaction(fn () => $this->adjustLocked($wallet, $amount, $reason, $admin));
+        } catch (\DomainException $e) {
+            // Ghi nhật ký từ chối SAU khi transaction đã rollback để bản ghi không bị mất.
+            $this->audit->log('wallet.adjust', $wallet, 'denied', ['amount' => $amount, 'reason' => $reason, 'error' => $e->getMessage()], $admin);
+
+            throw $e;
+        }
+    }
+
+    private function adjustLocked(Wallet $wallet, int $amount, string $reason, User $admin): Wallet
+    {
+        $wallet = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->firstOrFail();
+
+        if ($wallet->balance + $amount < $wallet->reserved) {
+            throw new \DomainException('Điều chỉnh làm số dư khả dụng âm (BR-02).');
+        }
+
+        $wallet->balance += $amount;
+        $wallet->save();
+        $this->record($wallet, LedgerType::Adjust, $amount, note: $reason);
+        $this->audit->log('wallet.adjust', $wallet, 'ok', ['amount' => $amount, 'reason' => $reason, 'user_id' => $wallet->user_id], $admin);
+
+        return $wallet;
+    }
+
+    /**
      * Ghi một bút toán phản ánh trạng thái ví hiện tại.
      * Hàm này phải được gọi bên trong DB::transaction, sau khi đã cập nhật $wallet.
      */

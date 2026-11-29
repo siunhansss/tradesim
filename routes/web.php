@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AllocationLimitController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
@@ -14,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TradeController;
 use App\Http\Controllers\WalletController;
 use App\Http\Controllers\WatchlistController;
+use App\Http\Middleware\EnsureEmailIsVerifiedWhenRequired;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,6 +30,8 @@ Route::redirect('/', '/market')->name('home');
 
 // M02 – Thị trường: khách cũng xem được (tác nhân Guest, mục 2).
 Route::get('/market', [MarketController::class, 'index'])->name('market.index');
+// Giá mới nhất dạng JSON cho bảng giá tự cập nhật (FR-25).
+Route::get('/market/live', [MarketController::class, 'live'])->middleware('throttle:120,1')->name('market.live');
 Route::get('/market/{stock:symbol}', [MarketController::class, 'show'])->name('market.show');
 
 // M01 – Xác thực.
@@ -33,16 +40,33 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store']);
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1');
+
+    // UC03 – Quên và đặt lại mật khẩu.
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
 });
 
+// UC03 – Xác minh email. Hồ sơ không yêu cầu đã xác minh để người dùng sửa được email sai.
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // M01 – Hồ sơ cá nhân.
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    Route::get('/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')->name('verification.send');
+});
+
+// Khu vực Trader (thiết kế mục 6.1: auth, verified).
+Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class])->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // M04 – Đặt lệnh: chỉ Trader đang hoạt động, giới hạn 30 lệnh/phút (mục 8.2).
     Route::post('/orders', [OrderController::class, 'store'])
@@ -72,15 +96,30 @@ Route::middleware('auth')->group(function () {
         Route::delete('/watchlist/{stock}', [WatchlistController::class, 'destroy'])->name('watchlist.destroy');
         Route::resource('alerts', PriceAlertController::class)->except(['create', 'show']);
     });
+
+    // M06 – Giới hạn tỷ trọng (quy trình 5.9e, UC20).
+    Route::middleware('can:trade')->group(function () {
+        Route::get('/allocation-limits', [AllocationLimitController::class, 'index'])->name('limits.index');
+        Route::put('/allocation-limits', [AllocationLimitController::class, 'update'])->name('limits.update');
+        Route::delete('/allocation-limits/{limit}', [AllocationLimitController::class, 'destroy'])->name('limits.destroy');
+
+        // M09 – Token REST API chỉ đọc (FR-26, UC21).
+        Route::get('/api-tokens', [ApiTokenController::class, 'index'])->name('tokens.index');
+        Route::post('/api-tokens', [ApiTokenController::class, 'store'])->middleware('throttle:10,1')->name('tokens.store');
+        Route::delete('/api-tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
+    });
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::patch('/notifications/{notification}', [NotificationController::class, 'read'])->name('notifications.read');
 });
 
 // M10 – Quản trị: chỉ Admin (FR-02).
-Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::redirect('/', '/admin/stocks')->name('index');
+Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class, 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::resource('stocks', Admin\StockController::class)->except('show');
-    Route::resource('users', Admin\UserController::class)->except('show');
+    Route::resource('users', Admin\UserController::class);
+    // Bút toán ADJUST có lý do và audit log (quy trình 5.8).
+    Route::post('/users/{user}/adjust', [Admin\UserController::class, 'adjust'])->name('users.adjust');
     Route::get('/reconcile', [Admin\ReconcileController::class, 'index'])->name('reconcile.index');
     Route::post('/reconcile', [Admin\ReconcileController::class, 'store'])->name('reconcile.store');
     Route::get('/audit-logs', [Admin\AuditLogController::class, 'index'])->name('audit.index');

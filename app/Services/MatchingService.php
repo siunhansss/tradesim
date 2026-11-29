@@ -80,7 +80,7 @@ class MatchingService
         }
 
         $previous = (float) ($order->avg_fill_price ?? 0);
-        $order->avg_fill_price = round(($previous * $order->filled_quantity + $price * $quantity) / ($order->filled_quantity + $quantity), 4);
+        $order->avg_fill_price = (string) round(($previous * $order->filled_quantity + $price * $quantity) / ($order->filled_quantity + $quantity), 4);
         $order->filled_quantity += $quantity;
         $next = $order->filled_quantity === $order->quantity ? OrderStatus::Filled : OrderStatus::PartiallyFilled;
         if (! $order->status->canTransitionTo($next)) {

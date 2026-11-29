@@ -17,7 +17,7 @@
                         <li class="nav-item"><a class="nav-link @if(request()->routeIs('watchlist.*', 'alerts.*')) active fw-semibold @endif" href="{{ route('watchlist.index') }}">Theo dõi</a></li>
                     @endcan
                     @can('admin')
-                        <li class="nav-item"><a class="nav-link @if(request()->routeIs('admin.*')) active fw-semibold @endif" href="{{ route('admin.index') }}">Quản trị</a></li>
+                        <li class="nav-item"><a class="nav-link @if(request()->routeIs('admin.*')) active fw-semibold @endif" href="{{ route('admin.dashboard') }}">Quản trị</a></li>
                     @endcan
                 @endauth
             </ul>
@@ -37,6 +37,10 @@
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="{{ route('profile.edit') }}">Hồ sơ</a></li>
+                            @can('trade')
+                                <li><a class="dropdown-item" href="{{ route('limits.index') }}">Giới hạn tỷ trọng</a></li>
+                                <li><a class="dropdown-item" href="{{ route('tokens.index') }}">Token API</a></li>
+                            @endcan
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form method="POST" action="{{ route('logout') }}">

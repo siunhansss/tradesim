@@ -79,7 +79,7 @@ class PriceEngineTest extends TestCase
 
     public function test_tick_is_skipped_when_market_closed(): void
     {
-        MarketSetting::put('market_open', '0');
+        MarketSetting::put('market_mode', 'closed');
 
         $this->assertSame('skipped', app(PriceEngine::class)->tick('test')['status']);
         $this->assertSame(27_000, $this->stock->fresh()->last_price);

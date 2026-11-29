@@ -38,6 +38,7 @@ class SessionCloser
         $run = JobRun::query()->create([
             'job' => 'tradesim:close-session',
             'status' => 'running',
+            'run_date' => now(config('tradesim.display_timezone'))->toDateString(),
             'details' => ['actor' => $actor],
             'started_at' => now(),
         ]);
@@ -62,7 +63,7 @@ class SessionCloser
                     ]);
                     $stock->update([
                         'reference_price' => $close,
-                        ...Stock::priceBand($close),
+                        ...Stock::priceBand((int) $close),
                         'volume' => 0,
                         'price_source' => self::CLOSE_SOURCE,
                         'last_price_at' => $now,

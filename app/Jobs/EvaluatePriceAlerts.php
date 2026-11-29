@@ -19,11 +19,17 @@ class EvaluatePriceAlerts implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 60;
 
+    public int $tries = 3;
+
+    /** @param  list<int>|null  $stockIds  chỉ kiểm tra các mã này; null là mọi mã */
+    public function __construct(public ?array $stockIds = null) {}
+
     public function handle(): void
     {
         $alerts = PriceAlert::query()
             ->with(['stock:id,symbol,last_price', 'user'])
             ->where('status', AlertStatus::Active->value)
+            ->when($this->stockIds !== null, fn ($q) => $q->whereIn('stock_id', $this->stockIds))
             ->get();
 
         foreach ($alerts as $alert) {

@@ -4,7 +4,19 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * Lịch sử giá theo thời điểm, kèm nguồn dữ liệu (BR-12).
+ *
+ * @property int $id
+ * @property int $stock_id
+ * @property int $price
+ * @property int $volume
+ * @property string $source
+ * @property Carbon $recorded_at
+ * @property-read Stock $stock
+ */
 class StockPrice extends Model
 {
     public $timestamps = false;
@@ -20,6 +32,7 @@ class StockPrice extends Model
         ];
     }
 
+    /** @return BelongsTo<Stock, $this> */
     public function stock(): BelongsTo
     {
         return $this->belongsTo(Stock::class);

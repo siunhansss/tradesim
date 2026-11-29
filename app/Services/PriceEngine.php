@@ -3,10 +3,11 @@
 namespace App\Services;
 
 use App\Enums\StockStatus;
-use App\Jobs\EvaluatePriceAlerts;
+use App\Events\PricesUpdated;
 use App\Models\JobRun;
 use App\Models\MarketSetting;
 use App\Models\Stock;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Random\Randomizer;
@@ -24,6 +25,9 @@ use Throwable;
 class PriceEngine
 {
     public const SOURCE = 'Giá mô phỏng (Price Engine)';
+
+    /** Khóa cache lưu thời điểm cập nhật giá gần nhất, dùng cho chu kỳ price_interval_seconds. */
+    public const LAST_TICK_KEY = 'tradesim:last_price_tick';
 
     public function __construct(
         private LimitOrderMatcher $matcher,
@@ -49,10 +53,12 @@ class PriceEngine
         }
 
         try {
-            $updated = $this->updatePrices();
+            $stockIds = $this->updatePrices();
+            $updated = count($stockIds);
+            Cache::forever(self::LAST_TICK_KEY, now()->getTimestamp());
             $match = $this->matcher->run();
-            // Kiểm tra cảnh báo giá qua Queue (quy trình 5.7); worker chạy bằng lịch queue:work.
-            EvaluatePriceAlerts::dispatch();
+            // Sự kiện PricesUpdated: listener đưa job kiểm tra cảnh báo giá vào Queue (quy trình 5.7).
+            PricesUpdated::dispatch($stockIds);
 
             $result = ['status' => 'ok', 'updated' => $updated, 'fills' => $match['fills'], 'errors' => count($match['errors'])];
             $run->update([
@@ -71,13 +77,25 @@ class PriceEngine
         }
     }
 
-    private function updatePrices(): int
+    /**
+     * Lịch chạy gọi mỗi 5 giây; chỉ cập nhật khi đã qua đủ chu kỳ cấu hình (mục 6.2).
+     */
+    public static function isDue(): bool
+    {
+        $last = (int) Cache::get(self::LAST_TICK_KEY, 0);
+
+        // Trừ 1 giây dung sai để lịch 5 giây không bị lỡ nhịp khi tác vụ chạy chậm.
+        return now()->getTimestamp() - $last >= MarketSetting::priceIntervalSeconds() - 1;
+    }
+
+    /** @return list<int> id các mã vừa đổi giá */
+    private function updatePrices(): array
     {
         $volatility = (float) MarketSetting::value('price_volatility');
         $now = now();
-        $count = 0;
+        $ids = [];
 
-        DB::transaction(function () use ($volatility, $now, &$count) {
+        DB::transaction(function () use ($volatility, $now, &$ids) {
             $stocks = Stock::query()->where('status', StockStatus::Active->value)->lockForUpdate()->get();
 
             foreach ($stocks as $stock) {
@@ -96,11 +114,11 @@ class PriceEngine
                     'source' => self::SOURCE,
                     'recorded_at' => $now,
                 ]);
-                $count++;
+                $ids[] = $stock->id;
             }
         });
 
-        return $count;
+        return $ids;
     }
 
     public function nextPrice(Stock $stock, float $volatility): int

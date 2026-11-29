@@ -32,11 +32,13 @@
     </div></div></div>
 </div>
 
+@include('finance._overview')
+
 <div class="card mb-3">
     <div class="card-header bg-white fw-semibold">Tổng tài sản theo ngày</div>
     <div class="card-body">
         @if ($snapshots->count() < 2)
-            <p class="text-secondary mb-0">Cần ít nhất 2 ảnh chụp cuối ngày để vẽ biểu đồ. Ảnh chụp được tạo lúc 15:05 mỗi ngày làm việc hoặc khi quản trị viên chốt phiên.
+            <p class="text-secondary mb-0">Cần ít nhất 2 ảnh chụp cuối ngày để vẽ biểu đồ. Ảnh chụp được tạo lúc {{ \App\Models\MarketSetting::value('snapshot_time') }} mỗi ngày làm việc hoặc khi quản trị viên chốt phiên.
                 Hiện có {{ $snapshots->count() }} ảnh chụp.</p>
         @else
             <div style="height: 300px"><canvas id="assetChart" role="img" aria-label="Biểu đồ tổng tài sản theo ngày"></canvas></div>

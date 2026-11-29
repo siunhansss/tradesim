@@ -29,10 +29,18 @@ class ProfileController extends Controller
         }
 
         $changes = array_keys($user->getDirty());
+        $emailChanged = $user->isDirty('email');
         $user->save();
 
         if ($changes) {
             $this->audit->log('profile.update', $user, 'ok', ['fields' => $changes]);
+        }
+
+        // Đổi email thì phải xác minh lại địa chỉ mới (UC03).
+        if ($emailChanged) {
+            $user->sendEmailVerificationNotification();
+
+            return redirect()->route('profile.edit')->with('success', 'Đã cập nhật hồ sơ. Hãy mở email mới để xác minh địa chỉ.');
         }
 
         return redirect()->route('profile.edit')->with('success', 'Đã cập nhật hồ sơ.');

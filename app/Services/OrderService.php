@@ -6,6 +6,7 @@ use App\Enums\LedgerType;
 use App\Enums\OrderSide;
 use App\Enums\OrderStatus;
 use App\Enums\OrderType;
+use App\Events\OrderCancelled;
 use App\Models\Holding;
 use App\Models\MarketSetting;
 use App\Models\Order;
@@ -32,7 +33,7 @@ class OrderService
     ) {}
 
     /**
-     * @param  array{side: string, type: string, quantity: int|string, limit_price?: int|string|null, request_key: string}  $data
+     * @param  array{side: string, type: string, quantity: int|string, limit_price?: int|string|null, request_key: string, confirm_over_limit?: bool|string|null}  $data
      */
     public function place(User $user, Stock $stock, array $data): OrderPlacement
     {
@@ -110,6 +111,9 @@ class OrderService
                 'released_amount' => $released,
             ], $actor);
 
+            // Thông báo hủy lệnh qua Event và Queue, phát sau khi transaction commit (quy trình 5.7).
+            OrderCancelled::dispatch($order, $reason, $actor === null);
+
             return true;
         });
     }
@@ -139,6 +143,8 @@ class OrderService
             'limit_price' => $limitPrice,
             'status' => OrderStatus::Pending,
             'request_key' => $data['request_key'],
+            // Lựa chọn xác nhận vượt ngưỡng tỷ trọng được lưu cùng lệnh (quy trình 5.9e).
+            'over_limit_confirmed' => (bool) ($data['confirm_over_limit'] ?? false),
         ]);
 
         $reason = $this->preTradeCheck($user, $stock, $type, $limitPrice)
@@ -208,6 +214,11 @@ class OrderService
         return $quantity > $available
             ? 'Khối lượng bán vượt số cổ phiếu khả dụng ('.Format::money($available).' cp).'
             : null;
+    }
+
+    public function hasRequestKey(User $user, string $key): bool
+    {
+        return Order::query()->where('user_id', $user->id)->where('request_key', $key)->exists();
     }
 
     private function findByRequestKey(User $user, string $key): ?Order

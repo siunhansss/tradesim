@@ -19,6 +19,13 @@
 | M10 Cấu hình thị trường, chạy cập nhật giá, chốt phiên; CRUD người dùng | Có (v0.3.0) |
 | M09 Watchlist, cảnh báo giá (Queue), thông báo khớp lệnh (Event, Notification) | Có (v0.4.0) |
 | M10 Đối soát dữ liệu, nhật ký kiểm toán | Có (v0.4.0) |
+| M01 Xác minh email, quên/đặt lại mật khẩu (UC03) | Có (Unreleased) |
+| M02 Phiên giao dịch theo lịch 09:00–11:30, 13:00–14:45 (T2–T6), Admin mở/đóng thủ công khi demo | Có (Unreleased) |
+| M02/M09 Bảng giá tự cập nhật không cần tải lại trang, cảnh báo giá cũ | Có (Unreleased) |
+| M06 Tổng quan tài sản, phân bổ có nguồn/thời điểm giá, giới hạn tỷ trọng theo mã (5.9e) | Có (Unreleased) |
+| M09 Thông báo khớp/hủy lệnh qua Event + Queue, cảnh báo giá trong ứng dụng và email | Có (Unreleased) |
+| M09 REST API chỉ đọc (Sanctum), tài liệu OpenAPI | Có (Unreleased) |
+| M10 Trang tổng quan Admin, xem tài chính người dùng có audit (BR-17), bút toán ADJUST | Có (Unreleased) |
 
 ## Yêu cầu hệ thống
 
@@ -77,13 +84,37 @@ Mở http://127.0.0.1:8000
 Giá chỉ thay đổi khi Price Engine chạy. Mở thêm một cửa sổ terminal:
 
 ```bash
-php artisan schedule:work                         # giá mỗi 30 giây, khớp LO, hàng đợi cảnh báo mỗi phút,
-                                                  # chốt phiên 14:45, ảnh chụp 15:05, đối soát 15:10
+php artisan schedule:work                         # giá theo chu kỳ cấu hình (mặc định 30 giây), khớp LO,
+                                                  # hàng đợi (cảnh báo, thông báo, email) mỗi phút,
+                                                  # chốt phiên 14:45, ảnh chụp theo giờ cấu hình (15:05), đối soát 15:10
 # hoặc chạy tay khi demo:
 php artisan tradesim:prices --times=10 --sleep=3
 ```
 
-Admin cũng có nút **Chạy cập nhật giá** trong Quản trị → Cấu hình thị trường. Quy tắc giá và khớp lệnh: `docs/design/matching-rules.md`.
+Phiên mô phỏng mặc định mở theo lịch **09:00–11:30 và 13:00–14:45, thứ Hai đến thứ Sáu** (giờ Việt Nam, mục 6.2 của đặc tả); ngoài phiên lệnh mới bị từ chối và giá không đổi. Khi demo ngoài giờ, Admin vào **Quản trị → Cấu hình thị trường** chọn *Mở thủ công (demo)* và có thể giảm chu kỳ cập nhật giá còn 5 giây. Admin cũng có nút **Chạy cập nhật giá** và **Chốt phiên**. Quy tắc giá và khớp lệnh: `docs/design/matching-rules.md`.
+
+Bảng giá và trang chi tiết mã tự cập nhật giá mới theo chu kỳ trên mà không cần tải lại trang (phương án dự phòng của Reverb theo mục 10.4 của đặc tả).
+
+### Biến môi trường riêng của TradeSim
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `TRADESIM_DEFAULT_MARKET_MODE` | `auto` | Trạng thái phiên khi cài mới: `auto` (theo lịch), `open`, `closed` |
+| `TRADESIM_REQUIRE_EMAIL_VERIFICATION` | `false` | Bắt buộc xác minh email trước khi giao dịch. Bật khi đã cấu hình gửi mail (Mailpit khi phát triển) |
+| `TRADESIM_DISPLAY_TIMEZONE` | `Asia/Ho_Chi_Minh` | Múi giờ hiển thị; CSDL lưu UTC |
+
+Email (xác minh, đặt lại mật khẩu, cảnh báo giá) gửi qua Queue; khi phát triển đặt `MAIL_MAILER=log` hoặc dùng Mailpit của Sail. Job lỗi nằm trong bảng `failed_jobs`, chạy lại bằng `php artisan queue:retry all`.
+
+### REST API chỉ đọc
+
+Trader tạo token ở menu tài khoản → **Token API** (`/api-tokens`), chọn quyền `prices:read` và/hoặc `portfolio:read`.
+
+```bash
+curl -H "Authorization: Bearer <token>" -H "Accept: application/json" http://127.0.0.1:8000/api/v1/prices?symbols=HPG,FPT
+curl -H "Authorization: Bearer <token>" -H "Accept: application/json" http://127.0.0.1:8000/api/v1/portfolio
+```
+
+Tài liệu OpenAPI 3: [`docs/api/openapi.yaml`](docs/api/openapi.yaml), phục vụ tại `/api/v1/openapi.yaml`. Giới hạn 60 yêu cầu/phút.
 
 ### Tài khoản demo
 
@@ -98,8 +129,10 @@ Dữ liệu mẫu gồm 20 mã cổ phiếu với 30 phiên giá lịch sử do 
 ## Kiểm thử
 
 ```bash
-php artisan test            # toàn bộ test (SQLite trong bộ nhớ)
-vendor/bin/pint --test      # kiểm tra định dạng mã
+php artisan test                           # toàn bộ test (SQLite trong bộ nhớ)
+vendor/bin/pint --test                     # kiểm tra định dạng mã (PSR-12)
+vendor/bin/phpstan analyse                 # Larastan cấp 5
+php artisan tradesim:concurrency-test      # chỉ trên MySQL: 20 lệnh song song, kiểm tra số dư không âm và đối soát (mục 8.4)
 ```
 
 CI trên GitHub Actions chạy cùng các bước này với MySQL 8.4 cho mỗi pull request.
@@ -110,7 +143,9 @@ CI trên GitHub Actions chạy cùng các bước này với MySQL 8.4 cho mỗi
 |---|---|
 | `app/Enums` | Vai trò, trạng thái lệnh, loại bút toán... |
 | `app/Models` | Model Eloquent và relationship |
-| `app/Services` | Nghiệp vụ: `WalletService`, `FinanceCalculator`, `AuditLogger`, (sắp có) `OrderService`... |
+| `app/Services` | Nghiệp vụ: `OrderService`, `MatchingService`, `PriceEngine`, `PortfolioService`, `ReportService`, `AllocationGuard`, `WalletService`, `FinanceCalculator`... |
+| `app/Events`, `app/Listeners`, `app/Jobs` | `PricesUpdated`, `OrderFilled`, `OrderCancelled`; listener chạy qua Queue; `EvaluatePriceAlerts` |
+| `app/Http/Controllers/Api/V1` | REST API chỉ đọc (Sanctum) |
 | `app/Http/Controllers` | Controller mỏng, gọi Service |
 | `app/Http/Requests` | Kiểm tra dữ liệu nhập (Form Request) |
 | `resources/views` | Giao diện Blade, layout chung `layouts/app.blade.php` |
@@ -124,4 +159,4 @@ Xem [CONTRIBUTING.md](CONTRIBUTING.md). Mọi thay đổi vào `main` đi qua pu
 
 ## Giấy phép
 
-Mã nguồn phát hành theo [giấy phép MIT](LICENSE). Các thư viện sử dụng (Laravel, Bootstrap, Chart.js) đều theo giấy phép MIT.
+Mã nguồn phát hành theo [giấy phép MIT](LICENSE). Các thư viện sử dụng (Laravel, Sanctum, Bootstrap, Chart.js, Larastan) đều theo giấy phép MIT; chi tiết ở [docs/licenses.md](docs/licenses.md).

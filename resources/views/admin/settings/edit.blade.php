@@ -14,11 +14,37 @@
                     @csrf
                     @method('PUT')
 
-                    <div class="form-check form-switch mb-3">
-                        <input type="hidden" name="market_open" value="0">
-                        <input class="form-check-input" type="checkbox" role="switch" id="market_open" name="market_open" value="1" @checked(old('market_open', $values['market_open']))>
-                        <label class="form-check-label" for="market_open"><strong>Phiên mô phỏng đang mở</strong></label>
-                        <div class="form-text">Khi đóng phiên, lệnh mới bị từ chối và Price Engine không cập nhật giá (BR-04).</div>
+                    <div class="alert alert-light border py-2 small mb-3">Hiện tại: <strong>{{ $statusLabel }}</strong></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="market_mode" class="form-label">Trạng thái phiên</label>
+                            <select id="market_mode" name="market_mode" class="form-select @error('market_mode') is-invalid @enderror">
+                                @foreach (\App\Models\MarketSetting::MODES as $mode => $label)
+                                    <option value="{{ $mode }}" @selected(old('market_mode', $values['market_mode']) === $mode)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text">Ngoài phiên, lệnh mới bị từ chối và Price Engine không cập nhật giá (BR-04). Chọn “Mở thủ công” khi demo ngoài giờ.</div>
+                            @error('market_mode')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="trading_sessions" class="form-label">Lịch phiên (T2–T6, giờ VN)</label>
+                            <input id="trading_sessions" name="trading_sessions" value="{{ old('trading_sessions', $values['trading_sessions']) }}" class="form-control num @error('trading_sessions') is-invalid @enderror">
+                            <div class="form-text">Mặc định 09:00-11:30,13:00-14:45 (mục 6.2).</div>
+                            @error('trading_sessions')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="price_interval_seconds" class="form-label">Chu kỳ cập nhật giá (giây)</label>
+                            <input id="price_interval_seconds" name="price_interval_seconds" type="number" min="5" value="{{ old('price_interval_seconds', $values['price_interval_seconds']) }}" class="form-control num @error('price_interval_seconds') is-invalid @enderror">
+                            <div class="form-text">Mặc định 30 giây; khi demo có thể giảm còn 5 giây.</div>
+                            @error('price_interval_seconds')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="snapshot_time" class="form-label">Giờ chụp ảnh danh mục</label>
+                            <input id="snapshot_time" name="snapshot_time" type="time" value="{{ old('snapshot_time', $values['snapshot_time']) }}" class="form-control num @error('snapshot_time') is-invalid @enderror">
+                            <div class="form-text">Mỗi ngày giao dịch, sau khi chốt giá đóng cửa. Mặc định 15:05.</div>
+                            @error('snapshot_time')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
                     </div>
 
                     <div class="row g-3">
@@ -65,7 +91,7 @@
         <div class="card mb-3">
             <div class="card-body">
                 <h2 class="h6">Cập nhật giá ngay</h2>
-                <p class="small text-secondary">Chạy Price Engine một lần và khớp các lệnh LO thỏa điều kiện, không cần chờ lịch 30 giây.</p>
+                <p class="small text-secondary">Chạy Price Engine một lần và khớp các lệnh LO thỏa điều kiện, không cần chờ lịch {{ $values['price_interval_seconds'] }} giây.</p>
                 <form method="POST" action="{{ route('admin.prices.run') }}">
                     @csrf
                     <button type="submit" class="btn btn-outline-primary">Chạy cập nhật giá</button>

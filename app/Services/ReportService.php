@@ -31,7 +31,7 @@ class ReportService
         $before = PortfolioSnapshot::query()->where('user_id', $user->id)
             ->where('snapshot_date', '<', $dayFrom)->orderByDesc('snapshot_date')->first();
 
-        $opening = $before?->total_assets ?? $snapshots->first()?->total_assets;
+        $opening = $before->total_assets ?? $snapshots->first()?->total_assets;
         $closing = $snapshots->last()?->total_assets;
 
         $trades = Trade::query()->with('stock:id,symbol')->where('user_id', $user->id)

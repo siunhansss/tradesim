@@ -21,8 +21,23 @@
                 <form method="POST" action="{{ route('orders.store') }}" id="order-ticket" novalidate>
                     @csrf
                     <input type="hidden" name="stock_id" value="{{ $stock->id }}">
-                    {{-- Mã yêu cầu mới cho mỗi lần mở phiếu; gửi lại cùng mã không tạo lệnh trùng (BR-08). --}}
-                    <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                    @php($allocationWarning = session('allocation_warning'))
+                    {{-- Mã yêu cầu mới cho mỗi lần mở phiếu; gửi lại cùng mã không tạo lệnh trùng (BR-08).
+                         Khi cần xác nhận vượt tỷ trọng thì giữ mã cũ vì lệnh chưa được tạo. --}}
+                    <input type="hidden" name="request_key" value="{{ $allocationWarning ? old('request_key') : (string) \Illuminate\Support\Str::uuid() }}">
+
+                    @if ($allocationWarning)
+                        <div class="alert alert-warning small" role="alert" id="allocation-warning">
+                            <strong>Vượt ngưỡng tỷ trọng.</strong>
+                            Sau khi lệnh khớp toàn bộ, {{ $stock->symbol }} chiếm khoảng
+                            <span class="num">{{ \App\Support\Format::weight($allocationWarning['weight']) }}</span> tổng tài sản,
+                            vượt ngưỡng <span class="num">{{ \App\Support\Format::weight($allocationWarning['limit']) }}</span> bạn đã đặt.
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="confirm_over_limit" value="1" id="confirm_over_limit" required>
+                                <label class="form-check-label" for="confirm_over_limit">Tôi hiểu rủi ro và vẫn muốn đặt lệnh này.</label>
+                            </div>
+                        </div>
+                    @endif
 
                     <div class="btn-group w-100 mb-3" role="group" aria-label="Chiều lệnh">
                         <input type="radio" class="btn-check" name="side" id="side-buy" value="buy" @checked($side === 'buy')>
@@ -71,7 +86,8 @@
                     </dl>
 
                     <button type="submit" class="btn w-100" id="ticket-submit">Đặt lệnh</button>
-                    <p class="small text-secondary mt-2 mb-0">Lệnh MP khớp ngay theo giá hiện tại. Lệnh LO được giữ tiền hoặc cổ phiếu và chờ khớp.</p>
+                    <p class="small text-secondary mt-2 mb-0">Lệnh MP khớp ngay theo giá hiện tại. Lệnh LO được giữ tiền hoặc cổ phiếu và chờ khớp.
+                        Mô hình T+0: cổ phiếu và tiền về ngay khi khớp. <a href="{{ route('limits.index') }}">Giới hạn tỷ trọng</a></p>
                 </form>
 
                 @push('scripts')

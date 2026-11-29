@@ -1,0 +1,78 @@
+# TradeSim public qua Tailscale Funnel: https://tradesim.olm-cirius.ts.net
+# Chạy: docker compose up -d --build   (biến lấy từ file .env cạnh file này)
+name: tradesim
+
+x-app: &app
+  image: tradesim-app:latest
+  build:
+    context: .
+    dockerfile: Dockerfile
+  restart: always
+  volumes:
+    - ./.env:/var/www/html/.env:ro
+    - app_storage:/var/www/html/storage/app
+  depends_on:
+    mysql:
+      condition: service_healthy
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: tradesim
+    restart: always
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_HOSTNAME: tradesim
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "true"
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+      - ./docker/tailscale/serve.json:/config/serve.json:ro
+
+  # Tailscale proxy tới http://web:80 qua network của compose (serve.json).
+  # Không dùng network_mode: service:tailscale vì mỗi lần tailscale khởi động lại
+  # là web mất network namespace -> 502 cho tới khi web được tạo lại.
+  web:
+    <<: *app
+    ports:
+      # Chỉ để thử trên máy; không lộ ra mạng LAN.
+      - "127.0.0.1:8081:80"
+
+  scheduler:
+    <<: *app
+    user: www-data
+    command: ["php", "artisan", "schedule:work"]
+
+  queue:
+    <<: *app
+    user: www-data
+    command: ["php", "artisan", "queue:work", "--tries=3"]
+
+  mysql:
+    image: mysql:8.4
+    restart: always
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+
+volumes:
+  tailscale_state:
+  mysql_data:
+  app_storage:

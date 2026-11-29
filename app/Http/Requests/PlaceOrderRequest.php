@@ -30,6 +30,8 @@ class PlaceOrderRequest extends FormRequest
             'quantity' => ['required', 'integer', 'min:'.self::LOT_SIZE, 'max:'.self::MAX_QUANTITY, 'multiple_of:'.self::LOT_SIZE],
             'limit_price' => ['exclude_unless:type,'.OrderType::Limit->value, 'required', 'integer', 'min:1', $this->limitPriceRule()],
             'request_key' => ['required', 'string', 'max:64'],
+            // Người dùng đã xác nhận đặt lệnh dù vượt ngưỡng tỷ trọng (quy trình 5.9e).
+            'confirm_over_limit' => ['nullable', 'boolean'],
         ];
     }
 

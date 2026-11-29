@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    # Larastan cấp 5 theo mục 8.4 và 13.4 của đặc tả.
+    level: 5
+    paths:
+        - app
+        - database
+        - routes

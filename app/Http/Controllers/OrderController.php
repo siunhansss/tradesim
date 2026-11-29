@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Enums\OrderType;
 use App\Http\Requests\PlaceOrderRequest;
 use App\Models\Order;
+use App\Services\AllocationGuard;
 use App\Services\OrderService;
 use App\Support\Format;
 use Illuminate\Http\RedirectResponse;
@@ -78,10 +79,24 @@ class OrderController extends Controller
      * OrderService nhận qua tham số (không qua constructor) để mỗi request lấy tỷ lệ phí, thuế
      * mới nhất từ cấu hình; controller có thể được Laravel giữ lại giữa các request (BR-13).
      */
-    public function store(PlaceOrderRequest $request, OrderService $orders): RedirectResponse
+    public function store(PlaceOrderRequest $request, OrderService $orders, AllocationGuard $guard): RedirectResponse
     {
         $stock = $request->stock();
-        $result = $orders->place($request->user(), $stock, $request->validated());
+        $data = $request->validated();
+        $user = $request->user();
+
+        // Quy trình 5.9e: lệnh mua làm vượt ngưỡng tỷ trọng phải được xác nhận trước khi gửi.
+        // Giữ nguyên request_key để lần gửi có xác nhận vẫn được chống trùng (BR-08).
+        if ($data['side'] === OrderSide::Buy->value && ! $request->boolean('confirm_over_limit')
+            && ! $orders->hasRequestKey($user, $data['request_key'])) {
+            $price = $data['type'] === OrderType::Limit->value ? (int) $data['limit_price'] : $stock->last_price;
+            if ($warning = $guard->check($user, $stock, (int) $data['quantity'], $price)) {
+                return redirect()->route('market.show', $stock->symbol)->withInput()
+                    ->with('allocation_warning', $warning);
+            }
+        }
+
+        $result = $orders->place($user, $stock, $data);
         $order = $result->order;
         $back = redirect()->route('market.show', $stock->symbol);
 

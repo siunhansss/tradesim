@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\WalletService;
 use App\Support\Format;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,9 @@ class RegisteredUserController extends Controller
 
             return $user;
         });
+
+        // Sự kiện Registered: Laravel gửi email xác minh (UC03) qua Queue.
+        event(new Registered($user));
 
         Auth::login($user);
         $request->session()->regenerate();

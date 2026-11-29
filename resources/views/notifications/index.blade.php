@@ -14,11 +14,21 @@
 <div class="card">
     <div class="list-group list-group-flush">
         @forelse ($notifications as $n)
-            <a href="{{ $n->data['url'] ?? '#' }}" class="list-group-item list-group-item-action d-flex gap-3 {{ $n->read_at ? '' : 'fw-semibold bg-light' }}">
-                <span class="badge align-self-start {{ ($n->data['kind'] ?? '') === 'price_alert' ? 'text-bg-warning' : 'text-bg-success' }}">{{ ($n->data['kind'] ?? '') === 'price_alert' ? 'Cảnh báo giá' : 'Khớp lệnh' }}</span>
-                <span class="flex-grow-1">{{ $n->data['message'] ?? '' }}</span>
-                <span class="small text-secondary num text-nowrap">@datetime($n->created_at)</span>
-            </a>
+            @php([$kindLabel, $kindBadge] = match ($n->data['kind'] ?? '') {
+                'price_alert' => ['Cảnh báo giá', 'text-bg-warning'],
+                'order_cancelled' => ['Hủy lệnh', 'text-bg-secondary'],
+                default => ['Khớp lệnh', 'text-bg-success'],
+            })
+            {{-- Bấm vào thông báo: đánh dấu đã đọc rồi mở trang liên quan (UC19). --}}
+            <form method="POST" action="{{ route('notifications.read', $n->id) }}" class="list-group-item list-group-item-action p-0 {{ $n->read_at ? '' : 'fw-semibold bg-light' }}">
+                @csrf
+                @method('PATCH')
+                <button type="submit" class="btn w-100 text-start d-flex gap-3 border-0 rounded-0 px-3 py-2 {{ $n->read_at ? '' : 'fw-semibold' }}">
+                    <span class="badge align-self-start {{ $kindBadge }}">{{ $kindLabel }}</span>
+                    <span class="flex-grow-1">{{ $n->data['message'] ?? '' }}</span>
+                    <span class="small text-secondary num text-nowrap">@datetime($n->created_at)</span>
+                </button>
+            </form>
         @empty
             <div class="list-group-item text-center text-secondary py-5">Chưa có thông báo nào.</div>
         @endforelse

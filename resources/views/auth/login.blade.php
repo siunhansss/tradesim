@@ -20,9 +20,12 @@
                         <input id="password" type="password" name="password" class="form-control @error('password') is-invalid @enderror" required autocomplete="current-password">
                         @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    <div class="form-check mb-3">
-                        <input id="remember" type="checkbox" name="remember" class="form-check-input">
-                        <label for="remember" class="form-check-label">Ghi nhớ đăng nhập</label>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="form-check mb-0">
+                            <input id="remember" type="checkbox" name="remember" class="form-check-input">
+                            <label for="remember" class="form-check-label">Ghi nhớ đăng nhập</label>
+                        </div>
+                        <a href="{{ route('password.request') }}" class="small">Quên mật khẩu?</a>
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
                 </form>

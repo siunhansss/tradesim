@@ -24,13 +24,17 @@ class SettingController extends Controller
 
         return view('admin.settings.edit', [
             'values' => [
-                'market_open' => MarketSetting::isMarketOpen(),
+                'market_mode' => MarketSetting::mode(),
+                'trading_sessions' => (string) MarketSetting::value('trading_sessions'),
+                'price_interval_seconds' => MarketSetting::priceIntervalSeconds(),
+                'snapshot_time' => (string) MarketSetting::value('snapshot_time'),
                 'fee_percent' => $percent('fee_rate'),
                 'tax_percent' => $percent('sell_tax_rate'),
                 'initial_capital' => MarketSetting::initialCapital(),
                 'max_fill_per_tick' => (int) MarketSetting::value('max_fill_per_tick'),
                 'volatility_percent' => $percent('price_volatility'),
             ],
+            'statusLabel' => MarketSetting::statusLabel(),
             'jobs' => JobRun::query()->latest('id')->limit(10)->get(),
         ]);
     }

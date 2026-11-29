@@ -1,0 +1,64 @@
+{{--
+    Bảng giá tự cập nhật không cần tải lại trang (FR-25, quy trình 5.6 bước 5).
+    Theo phương án dự phòng ở mục 10.4 của đặc tả: hỏi giá mới định kỳ qua JSON thay cho WebSocket (Reverb).
+    Biến: $symbols (list<string>) – các mã đang hiển thị. Phần tử cập nhật có data-live="MÃ" data-field="...".
+--}}
+@push('scripts')
+<script>
+    (function () {
+        const symbols = @json(array_values($symbols));
+        if (! symbols.length) return;
+        const url = @json(route('market.live')) + '?symbols=' + encodeURIComponent(symbols.join(','));
+        const interval = {{ \App\Models\MarketSetting::priceIntervalSeconds() * 1000 }};
+        const classes = ['px-ceil', 'px-up', 'px-ref', 'px-down', 'px-floor'];
+        const fmt = (n) => Number(n).toLocaleString('vi-VN');
+        const indicator = document.getElementById('live-indicator');
+
+        function apply(stock) {
+            document.querySelectorAll('[data-live="' + stock.symbol + '"]').forEach((el) => {
+                const field = el.dataset.field;
+                const text = {
+                    last_price: fmt(stock.last_price),
+                    change_text: stock.change_text,
+                    volume: fmt(stock.volume),
+                    price_source: stock.price_source,
+                    price_at_text: stock.price_at_text,
+                }[field];
+                if (text !== undefined && el.textContent.trim() !== text) {
+                    el.textContent = text;
+                    el.classList.add('live-flash');
+                    setTimeout(() => el.classList.remove('live-flash'), 800);
+                }
+                if (['symbol', 'last_price', 'change_text'].includes(field)) {
+                    el.classList.remove(...classes);
+                    el.classList.add(stock.price_class);
+                }
+            });
+        }
+
+        async function poll() {
+            if (document.hidden) return;
+            try {
+                const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (! res.ok) throw new Error(res.status);
+                const data = await res.json();
+                data.stocks.forEach(apply);
+                const updated = document.getElementById('market-updated');
+                if (updated && data.updated_at_text) updated.textContent = data.updated_at_text;
+                const status = document.getElementById('market-status');
+                if (status) {
+                    status.textContent = data.open ? 'Phiên đang mở' : 'Phiên đã đóng';
+                    status.className = 'badge ' + (data.open ? 'text-bg-success' : 'text-bg-danger');
+                }
+                if (indicator) indicator.textContent = 'Tự cập nhật mỗi ' + Math.round(interval / 1000) + ' giây';
+            } catch (e) {
+                if (indicator) indicator.textContent = 'Mất kết nối cập nhật giá, đang thử lại…';
+            }
+        }
+
+        setInterval(poll, interval);
+        document.addEventListener('visibilitychange', () => { if (! document.hidden) poll(); });
+    })();
+</script>
+<style>.live-flash { background: #fff3c4; transition: background .8s; }</style>
+@endpush

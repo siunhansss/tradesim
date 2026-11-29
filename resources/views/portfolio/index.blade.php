@@ -69,7 +69,7 @@
                     <td class="text-end num">@money($row['quantity'])</td>
                     <td class="text-end num">@money($row['available'])@if ($row['available'] < $row['quantity'])<div class="small text-secondary">giữ @money($row['quantity'] - $row['available'])</div>@endif</td>
                     <td class="text-end num">@money($row['average_cost'])</td>
-                    <td class="text-end num {{ $row['price_class'] }}">@money($row['price'])<div class="small text-secondary">@datetime($row['price_at'])</div></td>
+                    <td class="text-end num {{ $row['price_class'] }}" title="Nguồn: {{ $row['price_source'] }}">@money($row['price'])<div class="small text-secondary">@datetime($row['price_at'])</div>@if ($row['stale'])<span class="badge text-bg-warning">Giá cũ</span>@endif</td>
                     <td class="text-end num">@money($row['value'])</td>
                     <td class="text-end num {{ $tone($row['unrealized']) }}">{{ \App\Support\Format::signed($row['unrealized']) }}</td>
                     <td class="text-end num {{ $tone($row['unrealized']) }}">{{ \App\Support\Format::percent($row['unrealized_percent']) }}</td>

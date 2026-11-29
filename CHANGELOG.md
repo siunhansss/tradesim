@@ -4,6 +4,31 @@
 
 ## [Unreleased]
 
+Rà soát toàn bộ mã nguồn theo Đặc tả nghiệp vụ v2.0 và Tài liệu thiết kế hệ thống (PLO2), bổ sung các phần còn thiếu.
+
+### Thêm
+- Phiên giao dịch theo lịch mục 6.2 (09:00–11:30, 13:00–14:45, thứ Hai–Sáu); cấu hình `market_mode` (`auto`/`open`/`closed`), lịch phiên, chu kỳ cập nhật giá và giờ chụp ảnh danh mục trong trang Cấu hình thị trường (UC24, UC27).
+- Xác minh email và quên/đặt lại mật khẩu, email tiếng Việt gửi qua Queue; bắt buộc xác minh bật bằng `TRADESIM_REQUIRE_EMAIL_VERIFICATION` (UC03).
+- Giới hạn tỷ trọng theo mã: ngưỡng riêng/ngưỡng chung, cảnh báo và yêu cầu xác nhận khi lệnh mua làm vượt ngưỡng, lưu `orders.over_limit_confirmed` (quy trình 5.9e, FR-21, UC20).
+- REST API chỉ đọc `/api/v1/prices`, `/api/v1/portfolio` với token Laravel Sanctum (quyền `prices:read`, `portfolio:read`), trang quản lý token, tài liệu OpenAPI `docs/api/openapi.yaml` (FR-26, UC21).
+- Bảng giá và trang chi tiết mã tự cập nhật giá không cần tải lại trang qua `/market/live` (FR-25, phương án dự phòng mục 10.4).
+- Sự kiện `PricesUpdated` và `OrderCancelled`; listener thông báo khớp/hủy lệnh chạy qua Queue (lỗi vào `failed_jobs`, chạy lại được); `OrderFilled` ghi audit log (mục 14.3).
+- Cảnh báo giá gửi cả email ngoài thông báo trong ứng dụng; job chỉ kiểm tra các mã vừa đổi giá (FR-24, quy trình 5.7).
+- Đánh dấu đã đọc từng thông báo (UC19).
+- Trang Tài chính: tổng quan tiền mặt, tiền giữ, khả dụng, lãi/lỗ, kiểm tra BR-15, giá trị thanh lý ước tính, bảng phân bổ kèm nguồn và thời điểm giá (quy trình 5.9a, BR-18).
+- Cảnh báo giá cũ ở trang chi tiết mã, Danh mục và Tài chính (quy trình 5.2, 5.9a).
+- Trang tổng quan Admin; Admin xem tài chính người dùng có ghi audit `admin.viewed_finance` (BR-17); điều chỉnh vốn bằng bút toán ADJUST có lý do (quy trình 5.8).
+- Lệnh `tradesim:concurrency-test`: 20 lệnh song song trên MySQL, kiểm tra số dư/cổ phiếu không âm và đối soát (mục 8.4, issue #15).
+- Cột `portfolio_snapshots.net_invested`, `job_runs.run_date`; chỉ mục `orders(user_id, created_at)`.
+- Larastan cấp 5 (0 lỗi) và bước kiểm thử đồng thời trong CI; `docs/licenses.md`.
+
+### Thay đổi
+- `.env.example`: `APP_NAME=TradeSim`, `APP_LOCALE=vi` để cài mới hiển thị thông báo tiếng Việt.
+- Model có khai báo `@property` và kiểu generic cho relationship.
+
+### Sửa
+- Nhật ký từ chối điều chỉnh vốn được ghi sau khi transaction rollback, không bị mất.
+
 ## [0.4.0] – 2026-12-06
 
 Dừng thêm tính năng (feature freeze). Từ bản này chỉ sửa lỗi, kiểm thử và hoàn thiện tài liệu.
