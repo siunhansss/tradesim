@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0 me-auto">Thông báo</h1>
+    <h1 class="h3 mb-0 me-auto">Thông báo</h1>
     <form method="POST" action="{{ route('notifications.read-all') }}">
         @csrf
         <button type="submit" class="btn btn-sm btn-outline-primary">Đánh dấu tất cả đã đọc</button>

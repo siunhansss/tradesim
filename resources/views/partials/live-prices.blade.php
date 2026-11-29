@@ -47,8 +47,8 @@
                 if (updated && data.updated_at_text) updated.textContent = data.updated_at_text;
                 const status = document.getElementById('market-status');
                 if (status) {
-                    status.textContent = data.open ? 'Phiên đang mở' : 'Phiên đã đóng';
-                    status.className = 'badge ' + (data.open ? 'text-bg-success' : 'text-bg-danger');
+                    status.innerHTML = '<span class="ts-pulse"></span>' + (data.open ? 'Phiên đang mở' : 'Phiên đã đóng');
+                    status.className = 'ts-market-pill ' + (data.open ? 'open' : 'closed');
                 }
                 if (indicator) indicator.textContent = 'Tự cập nhật mỗi ' + Math.round(interval / 1000) + ' giây';
             } catch (e) {
@@ -60,5 +60,4 @@
         document.addEventListener('visibilitychange', () => { if (! document.hidden) poll(); });
     })();
 </script>
-<style>.live-flash { background: #fff3c4; transition: background .8s; }</style>
 @endpush

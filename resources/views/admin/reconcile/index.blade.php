@@ -6,7 +6,7 @@
 @include('admin._nav')
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0 me-auto">Đối soát dữ liệu</h1>
+    <h1 class="h3 mb-0 me-auto">Đối soát dữ liệu</h1>
     <form method="POST" action="{{ route('admin.reconcile.store') }}">
         @csrf
         <button type="submit" class="btn btn-primary">Chạy đối soát ngay</button>

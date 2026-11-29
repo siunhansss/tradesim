@@ -3,11 +3,11 @@
 @section('title', 'Đặt lại mật khẩu')
 
 @section('content')
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm">
+<div class="ts-auth">
+    <div class="w-100" style="max-width:480px">
+        <div class="card">
             <div class="card-body p-4">
-                <h1 class="h4 mb-3">Đặt lại mật khẩu</h1>
+                <div class="ts-auth-head"><span class="ts-logo"><img src="{{ asset('images/logo.svg') }}" alt="" width="34" height="34"></span><h1 class="h4 mb-0">Đặt lại mật khẩu</h1></div>
                 <form method="POST" action="{{ route('password.update') }}" novalidate>
                     @csrf
                     <input type="hidden" name="token" value="{{ $token }}">
@@ -26,7 +26,7 @@
                         <label for="password_confirmation" class="form-label">Nhập lại mật khẩu mới</label>
                         <input id="password_confirmation" type="password" name="password_confirmation" class="form-control" required autocomplete="new-password">
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Đặt lại mật khẩu</button>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Đặt lại mật khẩu</button>
                 </form>
             </div>
         </div>

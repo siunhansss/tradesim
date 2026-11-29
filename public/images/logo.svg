@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TradeSim">
+  <title>TradeSim</title>
+  <defs>
+    <linearGradient id="ts-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="ts-shine" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Nền bo góc -->
+  <rect width="64" height="64" rx="15" fill="url(#ts-bg)"/>
+  <rect width="64" height="64" rx="15" fill="url(#ts-shine)"/>
+  <!-- Ba nến tăng dần: thị trường mô phỏng -->
+  <g fill="#ffffff">
+    <rect x="12" y="38" width="9" height="14" rx="2.5" opacity=".6"/>
+    <rect x="15.5" y="34" width="2" height="21" rx="1" opacity=".6"/>
+    <rect x="27.5" y="30" width="9" height="22" rx="2.5" opacity=".8"/>
+    <rect x="31" y="26" width="2" height="29" rx="1" opacity=".8"/>
+    <rect x="43" y="22" width="9" height="30" rx="2.5"/>
+    <rect x="46.5" y="18" width="2" height="37" rx="1"/>
+  </g>
+  <!-- Mũi tên tăng trưởng -->
+  <path d="M10 31 L24 21 L33 25 L49 11" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41.5 9.5 L51 9 L50.5 18.5 Z" fill="#fde047" stroke="#fde047" stroke-width="2" stroke-linejoin="round"/>
+</svg>

@@ -9,29 +9,29 @@
     $next = $r['start']->copy()->addMonth();
     $nextAllowed = $next->lte(now(config('tradesim.display_timezone')));
 @endphp
-<h1 class="h4 mb-3">Quản lý tài chính danh mục</h1>
-@include('finance._tabs')
+<x-page-head title="Quản lý tài chính danh mục" subtitle="Báo cáo hiệu suất và hoạt động giao dịch theo tháng." icon="bi-graph-up" />
+<div class="mb-3">@include('finance._tabs')</div>
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <a href="{{ route('finance.report', $prev) }}" class="btn btn-sm btn-outline-secondary" aria-label="Tháng trước">‹</a>
-    <h2 class="h5 mb-0">Tháng {{ $r['start']->format('m/Y') }}</h2>
+    <a href="{{ route('finance.report', $prev) }}" class="btn btn-outline-secondary" aria-label="Tháng trước"><i class="bi bi-chevron-left"></i></a>
+    <h2 class="h4 mb-0 px-2"><i class="bi bi-calendar3 text-secondary me-1"></i> Tháng {{ $r['start']->format('m/Y') }}</h2>
     @if ($nextAllowed)
-        <a href="{{ route('finance.report', $next->format('Y-m')) }}" class="btn btn-sm btn-outline-secondary" aria-label="Tháng sau">›</a>
+        <a href="{{ route('finance.report', $next->format('Y-m')) }}" class="btn btn-outline-secondary" aria-label="Tháng sau"><i class="bi bi-chevron-right"></i></a>
     @endif
-    <a href="{{ route('finance.report.csv', $r['month']) }}" class="btn btn-sm btn-primary ms-auto">Tải CSV</a>
+    <a href="{{ route('finance.report.csv', $r['month']) }}" class="btn btn-primary ms-auto"><i class="bi bi-download"></i> Tải CSV</a>
 </div>
 
 <div class="row g-3 mb-3">
     <div class="col-lg-6">
         <div class="card h-100"><div class="card-body">
-            <h3 class="h6">Hiệu suất trong kỳ</h3>
-            <dl class="row mb-0 num">
-                <dt class="col-7 fw-normal text-secondary">Tổng tài sản đầu kỳ</dt><dd class="col-5 text-end">{{ $r['opening'] !== null ? \App\Support\Format::money($r['opening']) : '–' }}</dd>
-                <dt class="col-7 fw-normal text-secondary">Tổng tài sản cuối kỳ</dt><dd class="col-5 text-end">{{ $r['closing'] !== null ? \App\Support\Format::money($r['closing']) : '–' }}</dd>
-                <dt class="col-7 fw-normal text-secondary">ROI trong kỳ</dt><dd class="col-5 text-end {{ $tone($r['roi'] ?? 0) }}">{{ $r['roi'] !== null ? \App\Support\Format::percent($r['roi']) : '–' }}</dd>
-                <dt class="col-7 fw-normal text-secondary">Sụt giảm tối đa</dt><dd class="col-5 text-end">{{ number_format($r['mdd'], 2, ',', '.') }}%</dd>
-                <dt class="col-7 fw-normal text-secondary">Số ngày có ảnh chụp</dt><dd class="col-5 text-end mb-0">{{ $r['snapshot_days'] }}</dd>
-            </dl>
+            <h3 class="h6 mb-2"><i class="bi bi-speedometer text-secondary me-1"></i> Hiệu suất trong kỳ</h3>
+            <div>
+                <div class="ts-kv"><span>Tổng tài sản đầu kỳ</span><span class="">{{ $r['opening'] !== null ? \App\Support\Format::money($r['opening']) : '–' }}</span></div>
+                <div class="ts-kv"><span>Tổng tài sản cuối kỳ</span><span class="">{{ $r['closing'] !== null ? \App\Support\Format::money($r['closing']) : '–' }}</span></div>
+                <div class="ts-kv"><span>ROI trong kỳ</span><span class="{{ $tone($r['roi'] ?? 0) }}">{{ $r['roi'] !== null ? \App\Support\Format::percent($r['roi']) : '–' }}</span></div>
+                <div class="ts-kv"><span>Sụt giảm tối đa</span><span class="">{{ number_format($r['mdd'], 2, ',', '.') }}%</span></div>
+                <div class="ts-kv"><span>Số ngày có ảnh chụp</span><span class="">{{ $r['snapshot_days'] }}</span></div>
+            </div>
             @if ($r['opening'] === null)
                 <p class="small text-secondary mt-2 mb-0">Chưa có ảnh chụp cuối ngày trong hoặc trước tháng này nên chưa tính được ROI trong kỳ.</p>
             @endif
@@ -39,16 +39,16 @@
     </div>
     <div class="col-lg-6">
         <div class="card h-100"><div class="card-body">
-            <h3 class="h6">Hoạt động giao dịch</h3>
-            <dl class="row mb-0 num">
-                <dt class="col-7 fw-normal text-secondary">Số lần khớp</dt><dd class="col-5 text-end">@money($r['trade_count'])</dd>
-                <dt class="col-7 fw-normal text-secondary">Tổng giá trị mua</dt><dd class="col-5 text-end">@money($r['buy_value'])</dd>
-                <dt class="col-7 fw-normal text-secondary">Tổng giá trị bán</dt><dd class="col-5 text-end">@money($r['sell_value'])</dd>
-                <dt class="col-7 fw-normal text-secondary">Tổng phí + thuế</dt><dd class="col-5 text-end">@money($r['fees'] + $r['taxes'])</dd>
-                <dt class="col-7 fw-normal text-secondary">Lãi/lỗ đã thực hiện</dt><dd class="col-5 text-end {{ $tone($r['realized']) }}">{{ \App\Support\Format::signed($r['realized']) }}</dd>
-                <dt class="col-7 fw-normal text-secondary">Mã lãi nhiều nhất</dt><dd class="col-5 text-end">{{ $r['best'] ? $r['best']['symbol'].' '.\App\Support\Format::signed($r['best']['realized']) : '–' }}</dd>
-                <dt class="col-7 fw-normal text-secondary">Mã lỗ nhiều nhất</dt><dd class="col-5 text-end mb-0">{{ $r['worst'] ? $r['worst']['symbol'].' '.\App\Support\Format::signed($r['worst']['realized']) : '–' }}</dd>
-            </dl>
+            <h3 class="h6 mb-2"><i class="bi bi-arrow-left-right text-secondary me-1"></i> Hoạt động giao dịch</h3>
+            <div>
+                <div class="ts-kv"><span>Số lần khớp</span><span class="">@money($r['trade_count'])</span></div>
+                <div class="ts-kv"><span>Tổng giá trị mua</span><span class="">@money($r['buy_value'])</span></div>
+                <div class="ts-kv"><span>Tổng giá trị bán</span><span class="">@money($r['sell_value'])</span></div>
+                <div class="ts-kv"><span>Tổng phí + thuế</span><span class="">@money($r['fees'] + $r['taxes'])</span></div>
+                <div class="ts-kv"><span>Lãi/lỗ đã thực hiện</span><span class="{{ $tone($r['realized']) }}">{{ \App\Support\Format::signed($r['realized']) }}</span></div>
+                <div class="ts-kv"><span>Mã lãi nhiều nhất</span><span class="">{{ $r['best'] ? $r['best']['symbol'].' '.\App\Support\Format::signed($r['best']['realized']) : '–' }}</span></div>
+                <div class="ts-kv"><span>Mã lỗ nhiều nhất</span><span class="">{{ $r['worst'] ? $r['worst']['symbol'].' '.\App\Support\Format::signed($r['worst']['realized']) : '–' }}</span></div>
+            </div>
         </div></div>
     </div>
 </div>
@@ -72,7 +72,7 @@
                     <td class="text-end num {{ $tone($t->realized_pnl ?? 0) }}">{{ $t->realized_pnl === null ? '–' : \App\Support\Format::signed($t->realized_pnl) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="text-center text-secondary py-4">Không có giao dịch khớp trong tháng này.</td></tr>
+                <tr><td colspan="9"><x-empty icon="bi-calendar-x" text="Không có giao dịch khớp trong tháng này." /></td></tr>
             @endforelse
             </tbody>
         </table>

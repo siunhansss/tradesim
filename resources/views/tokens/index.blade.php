@@ -3,7 +3,7 @@
 @section('title', 'Token API')
 
 @section('content')
-<h1 class="h4 mb-1">Token REST API</h1>
+<x-page-head title="Token REST API" icon="bi-key" />
 <p class="text-secondary small mb-3">
     API chỉ đọc, xác thực bằng token Laravel Sanctum. Gửi token trong header
     <code>Authorization: Bearer &lt;token&gt;</code>. Tài liệu OpenAPI: <a href="{{ route('api.openapi') }}">openapi.yaml</a>.
@@ -55,7 +55,7 @@
                             <td class="small">@foreach ($token->abilities as $ability)<code class="me-1">{{ $ability }}</code>@endforeach</td>
                             <td class="small num">{{ $token->last_used_at ? \App\Support\Format::datetime($token->last_used_at) : 'Chưa dùng' }}</td>
                             <td class="text-end">
-                                <form method="POST" action="{{ route('tokens.destroy', $token->id) }}" class="d-inline">
+                                <form method="POST" action="{{ route('tokens.destroy', $token->id) }}" class="d-inline" data-confirm="Thu hồi token này? Ứng dụng đang dùng token sẽ mất quyền truy cập.">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Thu hồi</button>

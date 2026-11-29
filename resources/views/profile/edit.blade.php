@@ -3,7 +3,7 @@
 @section('title', 'Hồ sơ')
 
 @section('content')
-<h1 class="h4 mb-3">Hồ sơ cá nhân</h1>
+<x-page-head title="Hồ sơ cá nhân" icon="bi-person-circle" />
 
 <div class="row g-3">
     <div class="col-lg-6">

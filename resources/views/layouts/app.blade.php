@@ -1,46 +1,75 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="TradeSim – luyện tập đầu tư chứng khoán bằng tiền ảo và quản lý danh mục tài chính.">
+    {{-- Logo trên tab trình duyệt, màn hình chính điện thoại --}}
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}?v={{ @filemtime(public_path('favicon.svg')) }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v={{ @filemtime(public_path('favicon.svg')) }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}?v={{ @filemtime(public_path('favicon.svg')) }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v={{ @filemtime(public_path('favicon.svg')) }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v={{ @filemtime(public_path('favicon.svg')) }}">
+    <link rel="manifest" href="{{ asset('site.webmanifest') }}">
+    <meta property="og:title" content="TradeSim">
+    <meta property="og:image" content="{{ asset('images/icon-512.png') }}">
     <title>@hasSection('title')@yield('title') · @endif{{ config('app.name', 'TradeSim') }}</title>
+    {{-- Áp dụng chế độ sáng/tối trước khi vẽ trang để không bị nháy màu. --}}
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('ts-theme'); } catch (e) {}
+            if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-bs-theme', t);
+            // Trạng thái thu gọn menu bên (màn hình rộng), áp dụng trước khi vẽ để không bị nháy.
+            try { if (localStorage.getItem('ts-sidebar') === 'collapsed') document.documentElement.classList.add('ts-collapsed'); } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-    <style>
-        :root { --bs-font-sans-serif: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --bs-primary: #1d5bc4; --bs-primary-rgb: 29, 91, 196; }
-        body { background: #eef1f5; }
-        .num { font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-        /* Quy ước màu bảng giá: trần tím, tăng xanh, tham chiếu vàng, giảm đỏ, sàn xanh lam */
-        .px-ceil { color: #8c2aa6; } .px-up { color: #0b8a4c; } .px-ref { color: #a07400; }
-        .px-down { color: #cf3328; } .px-floor { color: #00829a; }
-        .disclaimer { background: #fdf1d2; color: #6b4d00; font-size: .85rem; }
-        .table th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #5a6779; white-space: nowrap; }
-        .table td { vertical-align: middle; }
-        .sort-link { color: inherit; text-decoration: none; }
-        .sort-link:hover { text-decoration: underline; }
-        .navbar-brand .logo { background: #1d5bc4; color: #fff; border-radius: 6px; padding: 2px 6px; font-size: .8rem; margin-right: 6px; }
-    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('css/tradesim.css') }}?v={{ @filemtime(public_path('css/tradesim.css')) }}">
     @stack('styles')
 </head>
 <body>
-    @include('partials.nav')
+@php($tsUser = auth()->user())
+<div class="ts-app {{ $tsUser ? 'has-sidebar' : '' }}">
+    @if ($tsUser)
+        @include('partials.sidebar')
+    @endif
 
-    <div class="disclaimer py-2">
-        <div class="container">{{ config('tradesim.disclaimer') }}</div>
+    <div class="ts-main">
+        @include('partials.topbar')
+
+        <main class="ts-content" id="main">
+            <div class="ts-disclaimer" role="note">
+                <i class="bi bi-info-circle"></i>
+                <span>{{ config('tradesim.disclaimer') }}</span>
+            </div>
+
+            @include('partials.flash')
+            @yield('content')
+
+            <footer class="ts-footer mt-4">
+                TradeSim · Đồ án học phần Phần mềm nguồn mở nâng cao · Mã nguồn phát hành theo giấy phép MIT
+            </footer>
+        </main>
     </div>
+</div>
 
-    <main class="container py-4">
-        @include('partials.flash')
-        @yield('content')
-    </main>
+@if ($tsUser)
+    @include('partials.bottom-nav')
+@endif
 
-    <footer class="container pb-4 text-secondary small">
-        TradeSim · Đồ án học phần Phần mềm nguồn mở nâng cao · Mã nguồn phát hành theo giấy phép MIT
-    </footer>
+{{-- Danh sách mã cho ô tìm nhanh: tải bằng JSON khi cần để trang nhẹ hơn. --}}
+<datalist id="ts-symbols" data-src="{{ route('market.symbols') }}"></datalist>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    @stack('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ asset('js/tradesim.js') }}?v={{ @filemtime(public_path('js/tradesim.js')) }}"></script>
+@stack('scripts')
 </body>
 </html>

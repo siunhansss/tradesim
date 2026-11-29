@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Mã cổ phiếu và giá gần nhất (M02).
@@ -46,6 +47,17 @@ class Stock extends Model
         'reference_price', 'ceiling_price', 'floor_price', 'last_price',
         'volume', 'last_price_at', 'price_source', 'status',
     ];
+
+    protected static function booted(): void
+    {
+        // Danh sách mã cho ô tìm nhanh ở thanh trên được cache 5 phút; thêm/sửa mã thì làm mới.
+        static::saved(function (self $stock) {
+            if ($stock->wasRecentlyCreated || $stock->wasChanged(['symbol', 'name', 'status'])) {
+                Cache::forget('ts:nav-symbols');
+            }
+        });
+        static::deleted(fn () => Cache::forget('ts:nav-symbols'));
+    }
 
     protected function casts(): array
     {

@@ -3,7 +3,7 @@
 @section('title', 'Sửa mã '.$stock->symbol)
 
 @section('content')
-<h1 class="h4 mb-3">Sửa mã {{ $stock->symbol }}</h1>
+<x-page-head :title="'Sửa mã '.$stock->symbol" icon="bi-pencil-square" />
 <div class="card"><div class="card-body">
     <form method="POST" action="{{ route('admin.stocks.update', $stock) }}" novalidate>
         @csrf

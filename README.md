@@ -1,3 +1,5 @@
+<p align="center"><img src="public/images/logo-full.svg" alt="TradeSim" height="64"></p>
+
 # TradeSim
 
 Ứng dụng web mô phỏng đầu tư chứng khoán và quản lý danh mục tài chính bằng **tiền ảo**, xây dựng với Laravel 13. Đồ án học phần Phần mềm nguồn mở nâng cao.

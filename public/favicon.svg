@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Bản rút gọn của logo cho tab trình duyệt: nét dày, ít chi tiết để rõ ở 16–32 px. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7.5" fill="url(#g)"/>
+  <g fill="#ffffff">
+    <rect x="5" y="19" width="5.5" height="8" rx="1.5" opacity=".7"/>
+    <rect x="13.25" y="15" width="5.5" height="12" rx="1.5" opacity=".85"/>
+    <rect x="21.5" y="11" width="5.5" height="16" rx="1.5"/>
+  </g>
+  <path d="M4.5 14.5 L11.5 9.5 L16 11.5 L24.5 4.8" fill="none" stroke="#fde047" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20.5 4 L26 3.6 L25.6 9.1 Z" fill="#fde047" stroke="#fde047" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

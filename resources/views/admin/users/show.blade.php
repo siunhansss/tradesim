@@ -6,7 +6,7 @@
 @include('admin._nav')
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-    <h1 class="h4 mb-0 me-auto">{{ $user->name }} <span class="text-secondary fs-6">{{ $user->email }}</span></h1>
+    <h1 class="h3 mb-0 me-auto">{{ $user->name }} <span class="text-secondary fs-6">{{ $user->email }}</span></h1>
     <span class="badge text-bg-{{ $user->isActive() ? 'success' : 'danger' }}">{{ $user->status->label() }}</span>
     <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-outline-primary">Sửa tài khoản</a>
 </div>

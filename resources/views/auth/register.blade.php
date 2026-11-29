@@ -3,11 +3,11 @@
 @section('title', 'Đăng ký')
 
 @section('content')
-<div class="row justify-content-center">
-    <div class="col-md-7 col-lg-5">
-        <div class="card shadow-sm">
+<div class="ts-auth">
+    <div class="w-100" style="max-width:480px">
+        <div class="card">
             <div class="card-body p-4">
-                <h1 class="h4 mb-1">Tạo tài khoản luyện tập</h1>
+                <div class="ts-auth-head"><span class="ts-logo"><img src="{{ asset('images/logo.svg') }}" alt="" width="34" height="34"></span><h1 class="h4 mb-0">Tạo tài khoản luyện tập</h1></div>
                 <p class="text-secondary small">Tài khoản mới được cấp <strong class="num">@money(\App\Models\MarketSetting::initialCapital())</strong> đ tiền ảo, cấp một lần.</p>
                 <form method="POST" action="{{ route('register') }}" novalidate>
                     @csrf
@@ -31,7 +31,7 @@
                         <label for="password_confirmation" class="form-label">Nhập lại mật khẩu</label>
                         <input id="password_confirmation" type="password" name="password_confirmation" class="form-control" required autocomplete="new-password">
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Tạo tài khoản</button>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Tạo tài khoản</button>
                 </form>
                 <p class="text-secondary small mt-3 mb-0">Đã có tài khoản? <a href="{{ route('login') }}">Đăng nhập</a>.</p>
             </div>

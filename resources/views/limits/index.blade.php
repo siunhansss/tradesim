@@ -3,7 +3,7 @@
 @section('title', 'Giới hạn tỷ trọng')
 
 @section('content')
-<h1 class="h4 mb-1">Giới hạn tỷ trọng</h1>
+<x-page-head title="Giới hạn tỷ trọng" icon="bi-sliders" />
 <p class="text-secondary small mb-3">
     Đặt tỷ trọng tối đa của một mã trên tổng tài sản. Khi lệnh mua làm vượt ngưỡng (ước tính sau khi khớp toàn bộ),
     hệ thống cảnh báo và yêu cầu bạn xác nhận trước khi gửi lệnh. Ngưỡng riêng của một mã được ưu tiên hơn ngưỡng chung.
@@ -63,7 +63,7 @@
                                 {{ $current === null ? '—' : \App\Support\Format::weight($current) }}
                             </td>
                             <td class="text-end">
-                                <form method="POST" action="{{ route('limits.destroy', $limit) }}" class="d-inline">
+                                <form method="POST" action="{{ route('limits.destroy', $limit) }}" class="d-inline" data-confirm="Xóa ngưỡng tỷ trọng này?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-secondary">Xóa</button>

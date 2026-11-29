@@ -4,7 +4,7 @@
 
 @section('content')
 @include('admin._nav')
-<h1 class="h4 mb-3">Nhật ký kiểm toán</h1>
+<x-page-head title="Nhật ký kiểm toán" icon="bi-journal-text" />
 
 <form method="GET" class="row g-2 mb-3" role="search">
     <div class="col-6 col-md-3">

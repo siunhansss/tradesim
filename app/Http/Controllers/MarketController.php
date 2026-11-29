@@ -9,6 +9,7 @@ use App\Support\Format;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /** Bảng giá và chi tiết mã (M02, quy trình 5.2). Khách cũng xem được. */
@@ -85,6 +86,15 @@ class MarketController extends Controller
                 'stale' => $s->isStale($open),
             ])->values()->all(),
         ]);
+    }
+
+    /** Danh sách mã đang hiển thị cho ô tìm nhanh ở thanh trên (cache 5 phút). */
+    public function symbols(): JsonResponse
+    {
+        $list = Cache::remember('ts:nav-symbols', 300, fn () => Stock::query()->visible()->orderBy('symbol')->get(['symbol', 'name'])
+            ->map(fn (Stock $s) => ['symbol' => $s->symbol, 'name' => $s->name])->all());
+
+        return response()->json($list)->header('Cache-Control', 'public, max-age=300');
     }
 
     public function show(Request $request, Stock $stock): View

@@ -3,7 +3,7 @@
 @section('title', 'Theo dõi')
 
 @section('content')
-<h1 class="h4 mb-3">Theo dõi và cảnh báo</h1>
+<x-page-head title="Theo dõi và cảnh báo" icon="bi-star" />
 @include('alerts._tabs')
 
 <div class="card">
@@ -23,7 +23,7 @@
                     <td class="text-end num">{{ $stock->active_alerts_count }}</td>
                     <td class="text-end text-nowrap">
                         <a href="{{ route('alerts.index', ['stock_id' => $stock->id]) }}" class="btn btn-sm btn-outline-primary">Đặt cảnh báo</a>
-                        <form method="POST" action="{{ route('watchlist.destroy', $stock) }}" class="d-inline">
+                        <form method="POST" action="{{ route('watchlist.destroy', $stock) }}" class="d-inline" data-confirm="Bỏ theo dõi mã này?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-outline-secondary">Bỏ theo dõi</button>

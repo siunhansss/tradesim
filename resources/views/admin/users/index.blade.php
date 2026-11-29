@@ -6,7 +6,7 @@
 @include('admin._nav')
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-    <h1 class="h4 mb-0 me-auto">Quản lý người dùng</h1>
+    <h1 class="h3 mb-0 me-auto">Quản lý người dùng</h1>
     <a href="{{ route('admin.users.create') }}" class="btn btn-primary">Thêm người dùng</a>
 </div>
 
@@ -58,17 +58,17 @@
             @forelse ($users as $u)
                 <tr>
                     <td class="fw-semibold">{{ $u->name }} @if ($u->id === auth()->id())<span class="badge text-bg-info">Bạn</span>@endif</td>
-                    <td>{{ $u->email }}</td>
-                    <td>{{ $u->role->label() }}</td>
+                    <td class="small">{{ $u->email }}</td>
+                    <td><span class="badge {{ $u->isAdmin() ? 'text-bg-primary' : 'text-bg-secondary' }}">{{ $u->role->label() }}</span></td>
                     <td><span class="badge text-bg-{{ $u->isActive() ? 'success' : 'danger' }}">{{ $u->status->label() }}</span></td>
                     <td class="text-end num">{{ $u->wallet ? \App\Support\Format::money($u->wallet->balance) : '–' }}</td>
                     <td class="text-end num">@money($u->orders_count)</td>
-                    <td class="num small">@datetime($u->created_at)</td>
+                    <td class="num small text-nowrap">@datetime($u->created_at, 'd/m/Y')</td>
                     <td class="text-end text-nowrap">
-                        @if ($u->wallet)<a href="{{ route('admin.users.show', $u) }}" class="btn btn-sm btn-outline-secondary" title="Mỗi lần xem được ghi nhật ký (BR-17)">Tài chính</a>@endif
-                        <a href="{{ route('admin.users.edit', $u) }}" class="btn btn-sm btn-outline-primary">Sửa</a>
+                        @if ($u->wallet)<a href="{{ route('admin.users.show', $u) }}" class="btn btn-sm btn-outline-secondary" title="Xem tài chính (mỗi lần xem được ghi nhật ký, BR-17)" aria-label="Tài chính"><i class="bi bi-graph-up"></i></a>@endif
+                        <a href="{{ route('admin.users.edit', $u) }}" class="btn btn-sm btn-outline-secondary" title="Sửa" aria-label="Sửa"><i class="bi bi-pencil"></i></a>
                         @if ($u->id !== auth()->id())
-                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-user-{{ $u->id }}">Xóa</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-user-{{ $u->id }}" title="Xóa" aria-label="Xóa"><i class="bi bi-trash"></i></button>
                             <div class="modal fade text-start" id="delete-user-{{ $u->id }}" tabindex="-1" aria-labelledby="delete-user-title-{{ $u->id }}" aria-hidden="true">
                                 <div class="modal-dialog"><div class="modal-content">
                                     <div class="modal-header">

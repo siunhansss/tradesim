@@ -3,7 +3,7 @@
 @section('title', 'Sửa cảnh báo')
 
 @section('content')
-<h1 class="h4 mb-3">Sửa cảnh báo {{ $alert->stock->symbol }}</h1>
+<x-page-head :title="'Sửa cảnh báo '.$alert->stock->symbol" icon="bi-bell" />
 <div class="card"><div class="card-body">
     <p class="small text-secondary">Giá hiện tại: <span class="num">@money($alert->stock->last_price)</span> đ</p>
     <form method="POST" action="{{ route('alerts.update', $alert) }}" class="row g-3" novalidate>

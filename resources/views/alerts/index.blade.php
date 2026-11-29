@@ -3,7 +3,7 @@
 @section('title', 'Cảnh báo giá')
 
 @section('content')
-<h1 class="h4 mb-3">Theo dõi và cảnh báo</h1>
+<x-page-head title="Theo dõi và cảnh báo" icon="bi-star" />
 @include('alerts._tabs')
 
 <div class="card mb-3">
@@ -67,7 +67,7 @@
                     <td class="small num">{{ $alert->triggered_at ? \App\Support\Format::datetime($alert->triggered_at).' · giá '.\App\Support\Format::money($alert->triggered_price) : '–' }}</td>
                     <td class="text-end text-nowrap">
                         <a href="{{ route('alerts.edit', $alert) }}" class="btn btn-sm btn-outline-primary">Sửa</a>
-                        <form method="POST" action="{{ route('alerts.destroy', $alert) }}" class="d-inline">
+                        <form method="POST" action="{{ route('alerts.destroy', $alert) }}" class="d-inline" data-confirm="Xóa cảnh báo này?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>

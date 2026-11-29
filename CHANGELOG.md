@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Giao diện mới
+- Logo TradeSim (SVG) và bộ favicon: `favicon.ico` (16/32/48), `favicon.svg`, PNG 16/32, `apple-touch-icon.png`, icon 192/512 và maskable, `site.webmanifest` (cài lên màn hình chính điện thoại). File `favicon.ico` cũ rỗng 0 byte nên trước đây tab trình duyệt không có icon.
+- Bố cục mới: thanh bên có icon theo nhóm (cố định trên máy tính, trượt ra trên điện thoại), thanh trên có ô tìm mã nhanh (phím tắt `/`), trạng thái phiên, chuông thông báo, menu tài khoản; thanh điều hướng dưới đáy trên điện thoại.
+- Hệ thống thiết kế dùng chung `public/css/tradesim.css`, `public/js/tradesim.js`; component Blade `x-page-head`, `x-stat`, `x-empty`.
+- Font Be Vietnam Pro cho cả chữ số (chữ số thẳng cột) thay cho font monospace; cỡ chữ, ô nhập, nút lớn hơn, dễ bấm trên điện thoại.
+- Chế độ sáng/tối (nhớ lựa chọn, theo cài đặt hệ thống lần đầu); biểu đồ đổi màu theo chế độ.
+- Phiếu đặt lệnh: nút +/- theo bước giá và lô 100, chọn nhanh 25/50/75/100% khối lượng tối đa, điền nhanh giá Sàn/TC/Trần/hiện tại, hiển thị tổng tiền cần hoặc tiền thu về dự kiến.
+- Bảng giá dạng danh sách gọn trên điện thoại; các bảng khác chuyển thành thẻ trên màn hình nhỏ; nút Mua/Bán nhanh ở Danh mục; lọc nhanh trạng thái ở Sổ lệnh.
+- Thông báo kết quả thao tác dạng toast tự ẩn; hỏi xác nhận trước khi xóa/thu hồi; khóa nút gửi khi đang xử lý; hiện/ẩn mật khẩu; trạng thái trống có hướng dẫn thao tác tiếp.
+- Danh sách mã cho ô tìm nhanh tải qua `/market/symbols` (JSON, cache 5 phút).
+- Tinh chỉnh phong cách cho giống sản phẩm thật: nền trung tính, viền mảnh, bỏ ô icon màu, gradient và bóng đổ; font Inter; màu chỉ dùng cho biến động giá và nút chính; bảng giá dày đặc một mã một dòng; số trong thẻ tự co theo bề rộng thẻ (container query) để không tràn khi màn hình hẹp hoặc phóng to trình duyệt.
+
 Rà soát toàn bộ mã nguồn theo Đặc tả nghiệp vụ v2.0 và Tài liệu thiết kế hệ thống (PLO2), bổ sung các phần còn thiếu.
 
 ### Thêm

@@ -16,7 +16,7 @@ class StockFactory extends Factory
         $reference = fake()->numberBetween(100, 1500) * 100;
 
         return [
-            'symbol' => strtoupper(fake()->unique()->lexify('???')),
+            'symbol' => $this->freeSymbol(),
             'name' => 'CTCP '.fake()->company(),
             'exchange' => 'HOSE',
             'industry' => fake()->randomElement(['Ngân hàng', 'Bất động sản', 'Thép', 'Bán lẻ', 'Công nghệ']),
@@ -38,5 +38,15 @@ class StockFactory extends Factory
     public function hidden(): static
     {
         return $this->state(fn () => ['status' => StockStatus::Hidden]);
+    }
+
+    /** Mã 3 chữ cái chưa có trong CSDL (tránh trùng với mã test tự đặt như "SSI", "FPT"). */
+    private function freeSymbol(): string
+    {
+        do {
+            $symbol = strtoupper(fake()->unique()->lexify('???'));
+        } while (Stock::query()->where('symbol', $symbol)->exists());
+
+        return $symbol;
     }
 }

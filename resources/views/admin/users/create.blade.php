@@ -4,7 +4,7 @@
 
 @section('content')
 @include('admin._nav')
-<h1 class="h4 mb-3">Thêm người dùng</h1>
+<x-page-head title="Thêm người dùng" icon="bi-person-plus" />
 <div class="card"><div class="card-body">
     <form method="POST" action="{{ route('admin.users.store') }}" novalidate>
         @csrf

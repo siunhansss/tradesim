@@ -12,6 +12,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -41,6 +42,16 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('orders', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
         // REST API chỉ đọc: 60 yêu cầu mỗi phút cho mỗi người dùng (FR-26).
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+
+        // Dữ liệu chung cho khung trang: trạng thái phiên, số thông báo chưa đọc.
+        View::composer('layouts.app', function (\Illuminate\View\View $view) {
+            $user = auth()->user();
+            $view->with([
+                'tsMarketOpen' => MarketSetting::isMarketOpen(),
+                'tsMarketStatus' => MarketSetting::statusLabel(),
+                'tsUnread' => $user ? $user->unreadNotifications()->count() : 0,
+            ]);
+        });
 
         Blade::directive('money', fn (string $expr) => "<?php echo e(\\App\\Support\\Format::money($expr)); ?>");
         Blade::directive('datetime', fn (string $expr) => "<?php echo e(\\App\\Support\\Format::datetime($expr)); ?>");

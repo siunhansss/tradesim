@@ -32,6 +32,7 @@ Route::redirect('/', '/market')->name('home');
 Route::get('/market', [MarketController::class, 'index'])->name('market.index');
 // Giá mới nhất dạng JSON cho bảng giá tự cập nhật (FR-25).
 Route::get('/market/live', [MarketController::class, 'live'])->middleware('throttle:120,1')->name('market.live');
+Route::get('/market/symbols', [MarketController::class, 'symbols'])->name('market.symbols');
 Route::get('/market/{stock:symbol}', [MarketController::class, 'show'])->name('market.show');
 
 // M01 – Xác thực.

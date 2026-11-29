@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hệ thống gặp lỗi · TradeSim</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="shortcut icon" href="/favicon.ico">
     <style>body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#eef1f5;color:#14202f;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;text-align:center}a{color:#1d5bc4}</style>
 </head>
 <body>

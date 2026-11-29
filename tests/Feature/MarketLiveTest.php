@@ -40,6 +40,21 @@ class MarketLiveTest extends TestCase
         $this->get('/market')->assertOk()->assertSee('data-live="HPG"', false)->assertSee('market\/live', false);
     }
 
+    public function test_quick_search_symbols_and_favicon(): void
+    {
+        Stock::factory()->create(['symbol' => 'HPG', 'name' => 'CTCP Tập đoàn Hòa Phát', 'reference_price' => 26_000, ...Stock::priceBand(26_000), 'last_price' => 26_000]);
+        Stock::factory()->create(['symbol' => 'ZZZ', 'status' => 'hidden', 'reference_price' => 10_000, ...Stock::priceBand(10_000), 'last_price' => 10_000]);
+
+        $this->getJson('/market/symbols')->assertOk()
+            ->assertJsonFragment(['symbol' => 'HPG', 'name' => 'CTCP Tập đoàn Hòa Phát'])
+            ->assertJsonMissing(['symbol' => 'ZZZ']);
+
+        $this->get('/market')->assertOk()
+            ->assertSee('favicon.svg', false)->assertSee('site.webmanifest', false)->assertSee('images/logo.svg', false);
+        $this->assertFileExists(public_path('favicon.ico'));
+        $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
+    }
+
     public function test_stale_price_warning_on_detail_portfolio_and_finance(): void
     {
         $stock = Stock::factory()->create(['symbol' => 'HPG', 'reference_price' => 26_000, ...Stock::priceBand(26_000), 'last_price' => 26_000, 'last_price_at' => now()]);

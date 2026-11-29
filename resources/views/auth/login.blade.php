@@ -3,11 +3,11 @@
 @section('title', 'Đăng nhập')
 
 @section('content')
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm">
+<div class="ts-auth">
+    <div class="w-100" style="max-width:480px">
+        <div class="card">
             <div class="card-body p-4">
-                <h1 class="h4 mb-3">Đăng nhập</h1>
+                <div class="ts-auth-head"><span class="ts-logo"><img src="{{ asset('images/logo.svg') }}" alt="" width="34" height="34"></span><h1 class="h4 mb-0">Đăng nhập</h1></div>
                 <form method="POST" action="{{ route('login') }}" novalidate>
                     @csrf
                     <div class="mb-3">
@@ -27,7 +27,7 @@
                         </div>
                         <a href="{{ route('password.request') }}" class="small">Quên mật khẩu?</a>
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Đăng nhập</button>
                 </form>
                 <p class="text-secondary small mt-3 mb-0">Chưa có tài khoản? <a href="{{ route('register') }}">Đăng ký và nhận vốn ảo</a>.</p>
             </div>

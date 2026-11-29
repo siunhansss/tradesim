@@ -3,7 +3,7 @@
 @section('title', 'Thêm mã cổ phiếu')
 
 @section('content')
-<h1 class="h4 mb-3">Thêm mã cổ phiếu</h1>
+<x-page-head title="Thêm mã cổ phiếu" icon="bi-building-add" />
 <div class="card"><div class="card-body">
     <form method="POST" action="{{ route('admin.stocks.store') }}" novalidate>
         @csrf
