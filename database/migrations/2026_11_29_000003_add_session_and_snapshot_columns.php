@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -31,6 +32,9 @@ return new class extends Migration
             );
             DB::table('market_settings')->where('key', 'market_open')->delete();
         }
+
+        // Cấu hình được cache vĩnh viễn (MarketSetting::allValues); sửa bảng trực tiếp phải xóa cache.
+        Cache::forget('market_settings');
     }
 
     public function down(): void
@@ -40,6 +44,7 @@ return new class extends Migration
             DB::table('market_settings')->updateOrInsert(['key' => 'market_open'], ['value' => $mode === 'closed' ? '0' : '1']);
             DB::table('market_settings')->where('key', 'market_mode')->delete();
         }
+        Cache::forget('market_settings');
 
         Schema::table('job_runs', fn (Blueprint $table) => $table->dropColumn('run_date'));
         Schema::table('portfolio_snapshots', fn (Blueprint $table) => $table->dropColumn('net_invested'));
