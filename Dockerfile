@@ -2,7 +2,7 @@
 # Giao diện dùng Bootstrap/Chart.js qua CDN nên không cần stage Node.
 FROM composer:2 AS composer
 
-FROM php:8.4-apache
+FROM php:8.6-apache
 
 ENV COMPOSER_ALLOW_SUPERUSER=1 \
     APACHE_DOCUMENT_ROOT=/var/www/html/public
