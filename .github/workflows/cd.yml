@@ -43,7 +43,7 @@ jobs:
           echo "repo=ghcr.io/${repo}" >> "$GITHUB_OUTPUT"
 
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ steps.ref.outputs.repo }}
           tags: |
