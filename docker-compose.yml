@@ -3,7 +3,8 @@
 name: tradesim
 
 x-app: &app
-  image: tradesim-app:latest
+  # CD đặt TRADESIM_IMAGE=ghcr.io/<owner>/tradesim:<tag> để kéo image dựng sẵn; để trống thì build tại máy.
+  image: ${TRADESIM_IMAGE:-tradesim-app:latest}
   build:
     context: .
     dockerfile: Dockerfile

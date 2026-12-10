@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "tradesim/tradesim",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "TradeSim - hệ thống mô phỏng đầu tư chứng khoán và quản lý danh mục tài chính (đồ án Laravel).",
+    "keywords": ["laravel", "stock-simulator", "portfolio", "education"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
@@ -48,6 +48,17 @@
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test"
+        ],
+        "lint": "pint --test",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "test:coverage": [
+            "@php -d pcov.enabled=1 vendor/bin/phpunit --coverage-clover build/coverage.xml --coverage-text --only-summary-for-coverage-text",
+            "@php scripts/coverage-check.php build/coverage.xml 70 app/Services"
+        ],
+        "ci": [
+            "@lint",
+            "@analyse",
+            "@test"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

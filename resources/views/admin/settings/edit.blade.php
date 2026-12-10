@@ -121,6 +121,26 @@
                 </div>
             </div>
         </div>
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold">Lịch sử phiên</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Ngày</th><th>Trạng thái</th><th>Mở – chốt</th><th class="text-end">Lần cập nhật giá</th></tr></thead>
+                    <tbody>
+                    @forelse ($sessions as $session)
+                        <tr>
+                            <td class="num small">{{ $session->trading_date->format('d/m/Y') }}@if ($session->is_manual) <span class="badge text-bg-secondary">thủ công</span>@endif</td>
+                            <td><span class="badge text-bg-{{ $session->status === 'open' ? 'success' : 'secondary' }}">{{ ['open' => 'Đang mở', 'closed' => 'Đã chốt'][$session->status] ?? 'Chưa mở' }}</span></td>
+                            <td class="num small">{{ $session->opened_at ? \App\Support\Format::datetime($session->opened_at, 'H:i') : '–' }} – {{ $session->closed_at ? \App\Support\Format::datetime($session->closed_at, 'H:i') : '…' }}</td>
+                            <td class="num small text-end">@money($session->price_ticks)</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center text-secondary py-3">Chưa có phiên nào được ghi nhận.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
         <div class="card">
             <div class="card-header bg-white fw-semibold">Tác vụ nền gần nhất</div>
             <div class="table-responsive">

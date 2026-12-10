@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\OrderType;
 use App\Enums\StockStatus;
 use App\Models\JobRun;
+use App\Models\MarketSession;
 use App\Models\Order;
 use App\Models\Stock;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,7 @@ class SessionCloser
                 return $list->count();
             });
 
+            MarketSession::recordClose($cancelled);
             $run->update(['status' => 'ok', 'finished_at' => now(), 'details' => ['actor' => $actor, 'cancelled' => $cancelled, 'stocks' => $stocks]]);
             $this->snapshotter->take(null, $actor);
 

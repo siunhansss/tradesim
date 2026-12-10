@@ -228,7 +228,9 @@ class OrderPlacementTest extends TestCase
     {
         $this->post('/orders', [])->assertRedirect(route('login'));
         $this->order([], User::factory()->admin()->create())->assertForbidden();
-        $this->order([], User::factory()->locked()->create())->assertForbidden();
+        // Tài khoản bị khóa bị đăng xuất ngay, không đặt được lệnh (thiết kế mục 5.3).
+        $this->order([], User::factory()->locked()->create())->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->assertSame(0, Order::query()->count());
     }
 

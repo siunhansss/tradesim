@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\MarketSetting;
 use App\Models\User;
+use App\Policies\ReportPolicy;
 use App\Services\FinanceCalculator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('admin', fn (User $user) => $user->isAdmin() && $user->isActive());
         // Chỉ Trader đang hoạt động mới được đặt lệnh (BR-04).
         Gate::define('trade', fn (User $user) => $user->isTrader() && $user->isActive());
+        // Báo cáo tài chính và CSV chỉ của chính chủ tài khoản (mục 8.2).
+        Gate::define('view-report', [ReportPolicy::class, 'view']);
 
         // Giới hạn tần suất (mục 8.2).
         RateLimiter::for('orders', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));

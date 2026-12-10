@@ -115,7 +115,7 @@ Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class])->group(fun
 });
 
 // M10 – Quản trị: chỉ Admin (FR-02).
-Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class, 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class, 'role:admin', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::resource('stocks', Admin\StockController::class)->except('show');
     Route::resource('users', Admin\UserController::class);

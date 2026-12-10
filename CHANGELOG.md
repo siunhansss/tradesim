@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Phân quyền, kiểm thử, CI/CD
+- Middleware `role:admin` cho khu vực quản trị; `EnsureUserIsActive` đăng xuất ngay tài khoản bị khóa (thiết kế mục 5.3); `UserPolicy` (xem tài chính, điều chỉnh vốn, xóa tài khoản) và `ReportPolicy` (chỉ chủ tài khoản xem/xuất báo cáo).
+- Header bảo mật HTTP: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS khi chạy HTTPS.
+- Bảng `market_sessions`: lịch sử phiên theo ngày (mở, chốt, mở thủ công, số lần cập nhật giá, số lệnh hủy), hiển thị ở trang Cấu hình thị trường.
+- Lệnh `tradesim:seed-load`: dữ liệu tải 50 người dùng, 5.000 lệnh qua OrderService, kết thúc bằng đối soát (mục 8.4).
+- Test mới: ma trận phân quyền (khách/Trader/Admin/tài khoản khóa trên mọi trang và thao tác chính), quy tắc Enum chuyển trạng thái lệnh, lịch sử phiên, dữ liệu tải, header bảo mật.
+- CI: `composer validate`, `composer audit`, độ bao phủ bằng pcov với ngưỡng `app/Services` ≥ 70%, dữ liệu tải 5.000 lệnh, build thử image Docker, lưu báo cáo JUnit/coverage.
+- CD: dựng image và đẩy lên GitHub Container Registry; triển khai tự động bằng runner tự host qua `scripts/deploy.sh` (sao lưu CSDL, khởi động lại, kiểm tra `/up`). Phát hành GitHub Release theo tag từ CHANGELOG. Dependabot.
+- Nâng `nesbot/carbon` lên 3.15.2 để vá CVE-2026-141398 và CVE-2026-140253.
+- Tài liệu: `docs/design/permissions.md`, `docs/testing.md`, `docs/cicd.md`.
+
 ### Giao diện mới
 - Logo TradeSim (SVG) và bộ favicon: `favicon.ico` (16/32/48), `favicon.svg`, PNG 16/32, `apple-touch-icon.png`, icon 192/512 và maskable, `site.webmanifest` (cài lên màn hình chính điện thoại). File `favicon.ico` cũ rỗng 0 byte nên trước đây tab trình duyệt không có icon.
 - Bố cục mới: thanh bên có icon theo nhóm (cố định trên máy tính, trượt ra trên điện thoại), thanh trên có ô tìm mã nhanh (phím tắt `/`), trạng thái phiên, chuông thông báo, menu tài khoản; thanh điều hướng dưới đáy trên điện thoại.

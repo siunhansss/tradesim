@@ -1,0 +1,102 @@
+name: CD
+
+# Triển khai liên tục:
+# 1. Sau khi CI trên main xanh (hoặc khi gắn tag v*), dựng image Docker và đẩy lên GitHub Container Registry
+#    ghcr.io/<owner>/<repo> với các tag: sha-<7 ký tự>, latest (main), x.y.z (tag phát hành).
+# 2. Nếu bật biến kho DEPLOY_ENABLED=true và có runner tự host gắn nhãn "tradesim" chạy trên máy chủ,
+#    runner kéo image vừa dựng và chạy scripts/deploy.sh (sao lưu CSDL, khởi động lại, kiểm tra /up).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: Dựng và đẩy image
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - id: ref
+        name: Tên image theo commit
+        run: |
+          sha="${{ github.event.workflow_run.head_sha || github.sha }}"
+          repo="$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/${repo}:sha-${sha::7}" >> "$GITHUB_OUTPUT"
+          echo "repo=ghcr.io/${repo}" >> "$GITHUB_OUTPUT"
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.ref.outputs.repo }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ github.event_name == 'workflow_run' || github.ref == 'refs/heads/main' }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build và push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.ref.outputs.image }}
+            ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Triển khai lên máy chủ
+    needs: image
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: [self-hosted, tradesim]
+    environment:
+      name: production
+      url: ${{ vars.PUBLIC_URL }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Không xóa file .env của máy chủ đặt ở thư mục làm việc của runner.
+          clean: false
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Triển khai
+        env:
+          TRADESIM_IMAGE: ${{ needs.image.outputs.image }}
+          BACKUP_DIR: ${{ vars.BACKUP_DIR || '../tradesim-backups' }}
+        run: bash scripts/deploy.sh
+
+      - name: Kiểm tra từ Internet
+        if: vars.PUBLIC_URL != ''
+        run: curl -fsS "${{ vars.PUBLIC_URL }}/up" > /dev/null

@@ -1,0 +1,24 @@
+# Tự mở pull request cập nhật thư viện mỗi tuần (bảo trì, vá lỗ hổng). Mỗi PR vẫn phải qua CI và review.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    groups:
+      laravel:
+        patterns: ['laravel/*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [dependencies]

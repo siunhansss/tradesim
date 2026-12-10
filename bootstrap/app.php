@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,7 +26,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
+            // role:admin, role:trader (thiết kế mục 5.1).
+            'role' => EnsureRole::class,
         ]);
+
+        // Header bảo mật cho mọi phản hồi (mục 8.2).
+        $middleware->append(SecurityHeaders::class);
+        // Tài khoản bị khóa bị đăng xuất ngay ở request kế tiếp (thiết kế mục 5.3).
+        $middleware->appendToGroup('web', EnsureUserIsActive::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API luôn trả lỗi dạng JSON (401, 403, 422, 429) thay vì chuyển hướng tới trang đăng nhập.

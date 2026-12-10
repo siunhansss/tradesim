@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSettingsRequest;
 use App\Models\JobRun;
+use App\Models\MarketSession;
 use App\Models\MarketSetting;
 use App\Services\AuditLogger;
 use App\Services\PriceEngine;
@@ -35,6 +36,7 @@ class SettingController extends Controller
                 'volatility_percent' => $percent('price_volatility'),
             ],
             'statusLabel' => MarketSetting::statusLabel(),
+            'sessions' => MarketSession::query()->orderByDesc('trading_date')->limit(10)->get(),
             'jobs' => JobRun::query()->latest('id')->limit(10)->get(),
         ]);
     }

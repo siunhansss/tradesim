@@ -8,6 +8,7 @@ use App\Services\PortfolioService;
 use App\Services\ReportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -37,6 +38,7 @@ class FinanceController extends Controller
 
     public function report(Request $request, string $month, ReportService $reports): View
     {
+        Gate::authorize('view-report', $request->user());
         $this->validateMonth($month);
 
         return view('finance.report', ['r' => $reports->monthly($request->user(), $month)]);
@@ -45,6 +47,7 @@ class FinanceController extends Controller
     /** Xuất CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt). Số liệu trùng với trang báo cáo. */
     public function csv(Request $request, string $month, ReportService $reports): StreamedResponse
     {
+        Gate::authorize('view-report', $request->user());
         $this->validateMonth($month);
         $rows = $reports->csvRows($reports->monthly($request->user(), $month));
 

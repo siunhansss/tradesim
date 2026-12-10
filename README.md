@@ -134,10 +134,17 @@ Dữ liệu mẫu gồm 20 mã cổ phiếu với 30 phiên giá lịch sử do 
 php artisan test                           # toàn bộ test (SQLite trong bộ nhớ)
 vendor/bin/pint --test                     # kiểm tra định dạng mã (PSR-12)
 vendor/bin/phpstan analyse                 # Larastan cấp 5
+composer test:coverage                     # độ bao phủ (cần pcov/xdebug), app/Services >= 70%
+php artisan tradesim:seed-load --users=50 --orders=5000   # dữ liệu tải mục 8.4
 php artisan tradesim:concurrency-test      # chỉ trên MySQL: 20 lệnh song song, kiểm tra số dư không âm và đối soát (mục 8.4)
 ```
 
-CI trên GitHub Actions chạy cùng các bước này với MySQL 8.4 cho mỗi pull request.
+CI trên GitHub Actions chạy cùng các bước này với MySQL 8.4 cho mỗi pull request, kèm đo độ bao phủ (`app/Services` ≥ 70%), kiểm tra lỗ hổng thư viện và dữ liệu tải 5.000 lệnh. Chi tiết và đối chiếu tiêu chí nghiệm thu: [docs/testing.md](docs/testing.md).
+
+## CI/CD và phân quyền
+
+- CI/CD: [docs/cicd.md](docs/cicd.md): CI (Pint, Larastan, test trên MySQL, coverage, audit, build Docker), CD (đẩy image lên GitHub Container Registry, tự triển khai bằng runner tự host qua `scripts/deploy.sh` có sao lưu CSDL), phát hành theo tag, Dependabot.
+- Phân quyền: [docs/design/permissions.md](docs/design/permissions.md): vai trò Trader/Admin, middleware `role:admin`, Gate, Policy, khóa tài khoản, token API, ma trận phân quyền có test tự động.
 
 ## Cấu trúc mã
 

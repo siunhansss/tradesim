@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\StockStatus;
 use App\Events\PricesUpdated;
 use App\Models\JobRun;
+use App\Models\MarketSession;
 use App\Models\MarketSetting;
 use App\Models\Stock;
 use Illuminate\Support\Facades\Cache;
@@ -56,6 +57,8 @@ class PriceEngine
             $stockIds = $this->updatePrices();
             $updated = count($stockIds);
             Cache::forever(self::LAST_TICK_KEY, now()->getTimestamp());
+            // Lịch sử phiên: mở phiên của ngày nếu chưa mở, đếm số lần cập nhật giá.
+            MarketSession::recordTick();
             $match = $this->matcher->run();
             // Sự kiện PricesUpdated: listener đưa job kiểm tra cảnh báo giá vào Queue (quy trình 5.7).
             PricesUpdated::dispatch($stockIds);

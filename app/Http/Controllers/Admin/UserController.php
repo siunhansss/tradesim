@@ -18,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /** Quản lý người dùng (M10, FR-13): thêm, sửa, khóa/mở, đổi vai trò, xóa có ràng buộc. */
@@ -84,6 +85,7 @@ class UserController extends Controller
      */
     public function show(Request $request, User $user, PortfolioService $portfolio): View
     {
+        Gate::authorize('viewFinance', $user);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
         $wallet = $user->wallet()->first();
 
@@ -107,6 +109,7 @@ class UserController extends Controller
      */
     public function adjust(Request $request, User $user, WalletService $wallets): RedirectResponse
     {
+        Gate::authorize('adjust', $user);
         $data = $request->validate([
             'amount' => ['required', 'integer', 'not_in:0', 'between:-10000000000,10000000000'],
             'reason' => ['required', 'string', 'min:5', 'max:255'],
@@ -160,7 +163,7 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
-        if ($user->id === $request->user()->id) {
+        if (Gate::denies('delete', $user)) {
             return back()->with('error', 'Bạn không thể xóa tài khoản của chính mình.');
         }
         // Giữ lịch sử giao dịch (BR-06): tài khoản đã giao dịch chỉ được khóa, không xóa.
