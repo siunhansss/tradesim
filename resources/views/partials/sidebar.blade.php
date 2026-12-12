@@ -13,6 +13,7 @@
                 ['market.index', 'Bảng giá', 'market.*'],
                 ['orders.index', 'Sổ lệnh', ['orders.*', 'trades.*']],
             ]],
+            ['label' => 'Ý tưởng đầu tư', 'icon' => 'bi-lightbulb', 'route' => 'ideas.index', 'match' => 'ideas.*'],
             ['label' => 'Tài sản', 'icon' => 'bi-wallet2', 'children' => [
                 ['portfolio.index', 'Danh mục', 'portfolio.*'],
                 ['wallet.index', 'Ví và dòng tiền', 'wallet.*'],
@@ -40,6 +41,7 @@
                 ['admin.audit.index', 'Nhật ký kiểm toán', 'admin.audit.*'],
             ]],
             ['label' => 'Bảng giá', 'icon' => 'bi-bar-chart-line', 'route' => 'market.index', 'match' => 'market.*'],
+            ['label' => 'Ý tưởng đầu tư', 'icon' => 'bi-lightbulb', 'route' => 'ideas.index', 'match' => 'ideas.*'],
             ['label' => 'Tài khoản', 'icon' => 'bi-person-circle', 'children' => [
                 ['notifications.index', 'Thông báo', 'notifications.*', $unread],
                 ['profile.edit', 'Hồ sơ', 'profile.*'],
@@ -47,6 +49,7 @@
         ],
         default => [
             ['label' => 'Bảng giá', 'icon' => 'bi-bar-chart-line', 'route' => 'market.index', 'match' => 'market.*'],
+            ['label' => 'Ý tưởng đầu tư', 'icon' => 'bi-lightbulb', 'route' => 'ideas.index', 'match' => 'ideas.*'],
             ['label' => 'Tài khoản', 'icon' => 'bi-person-circle', 'children' => [
                 ['notifications.index', 'Thông báo', 'notifications.*', $unread],
                 ['profile.edit', 'Hồ sơ', 'profile.*'],

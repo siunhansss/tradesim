@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\InvestmentIdeaController;
 use App\Http\Controllers\MarketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
@@ -30,6 +31,7 @@ Route::redirect('/', '/market')->name('home');
 
 // M02 – Thị trường: khách cũng xem được (tác nhân Guest, mục 2).
 Route::get('/market', [MarketController::class, 'index'])->name('market.index');
+Route::get('/investment-ideas', InvestmentIdeaController::class)->name('ideas.index');
 // Giá mới nhất dạng JSON cho bảng giá tự cập nhật (FR-25).
 Route::get('/market/live', [MarketController::class, 'live'])->middleware('throttle:120,1')->name('market.live');
 Route::get('/market/symbols', [MarketController::class, 'symbols'])->name('market.symbols');

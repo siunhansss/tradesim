@@ -58,6 +58,15 @@
                         </div>
                     @endforeach
                 </div>
+
+                @php
+                    $intro = $stock->description ?: ($stock->name.' ('.$stock->symbol.') là mã cổ phiếu niêm yết trên sàn '.$stock->exchange
+                        .($stock->industry ? ', hoạt động trong lĩnh vực '.$stock->industry.'.' : '.'));
+                @endphp
+                <div class="mt-3 pt-3 border-top">
+                    <div class="small fw-semibold mb-1"><i class="bi bi-building me-1 text-secondary"></i> Giới thiệu doanh nghiệp</div>
+                    <p class="small text-secondary mb-0">{{ $intro }}</p>
+                </div>
             </div>
         </div>
 
@@ -78,13 +87,6 @@
                 @endif
             </div>
         </div>
-
-        @if ($stock->description)
-            <div class="card"><div class="card-body">
-                <h2 class="h6"><i class="bi bi-building me-1 text-secondary"></i> Giới thiệu doanh nghiệp</h2>
-                <p class="mb-0 text-secondary">{{ $stock->description }}</p>
-            </div></div>
-        @endif
     </div>
     <div class="col-lg-4">
         <div class="ts-sticky">

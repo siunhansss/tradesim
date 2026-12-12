@@ -4,6 +4,7 @@
 
 @section('content')
 <x-page-head title="Bảng giá mô phỏng" icon="bi-bar-chart-line">
+    <a href="{{ route('ideas.index') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-lightbulb"></i> Ý tưởng đầu tư</a>
     <span class="ts-market-pill {{ $marketOpen ? 'open' : 'closed' }}" id="market-status" title="{{ $statusLabel }}"><span class="ts-pulse"></span>{{ $marketOpen ? 'Phiên đang mở' : 'Phiên đã đóng' }}</span>
 </x-page-head>
 <p class="text-secondary small mt-n2 mb-3">
