@@ -41,9 +41,19 @@ class MarketController extends Controller
             ->withQueryString();
 
         $lastUpdate = Stock::query()->visible()->max('last_price_at');
+        $tickerStocks = Stock::query()
+            ->visible()
+            ->orderBy('symbol')
+            ->get(['id', 'symbol', 'name', 'reference_price', 'ceiling_price', 'floor_price', 'last_price']);
+        $user = $request->user();
+        $canTrade = $user?->can('trade') ?? false;
+        $watchedStockIds = $canTrade ? $user->watchlists()->pluck('stock_id')->flip()->all() : [];
 
         return view('market.index', [
             'stocks' => $stocks,
+            'tickerStocks' => $tickerStocks,
+            'canTrade' => $canTrade,
+            'watchedStockIds' => $watchedStockIds,
             'filters' => $filters,
             'sort' => $sort,
             'dir' => $dir,
@@ -79,6 +89,7 @@ class MarketController extends Controller
                 'last_price' => $s->last_price,
                 'change' => $s->change(),
                 'change_text' => Format::signed($s->change()).' ('.Format::percent($s->changePercent()).')',
+                'percent_text' => Format::weight(abs($s->changePercent())),
                 'volume' => $s->volume,
                 'price_class' => $s->priceClass(),
                 'price_source' => $s->price_source,

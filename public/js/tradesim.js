@@ -87,8 +87,10 @@
             });
         }, 0);
     });
-    // Trình duyệt quay lại trang từ bộ nhớ đệm: mở khóa lại các nút.
+    // Trình duyệt quay lại trang từ bộ nhớ đệm: mở khóa lại các nút và xóa trạng thái mã vừa nhấp.
     window.addEventListener('pageshow', (e) => {
+        document.querySelectorAll('.ts-symbol.ts-clicked').forEach((el) => el.classList.remove('ts-clicked'));
+        document.querySelectorAll('tr.ts-row-clicked').forEach((el) => el.classList.remove('ts-row-clicked'));
         if (!e.persisted) return;
         document.querySelectorAll('button[disabled] .spinner-border').forEach((s) => {
             s.parentElement.disabled = false;
@@ -162,10 +164,72 @@
 
     // ---------- Dòng bảng bấm được ----------
     document.addEventListener('click', (e) => {
+        const symbolLink = e.target.closest('a.ts-symbol');
+        if (symbolLink) {
+            document.querySelectorAll('.ts-symbol.ts-clicked').forEach((el) => el.classList.remove('ts-clicked'));
+            symbolLink.classList.add('ts-clicked');
+            return;
+        }
         const row = e.target.closest('tr[data-href]');
         if (!row || e.target.closest('a, button, input, select, form, label')) return;
+        document.querySelectorAll('tr.ts-row-clicked').forEach((el) => el.classList.remove('ts-row-clicked'));
+        row.classList.add('ts-row-clicked');
         if (e.ctrlKey || e.metaKey) window.open(row.dataset.href, '_blank');
         else window.location.href = row.dataset.href;
+    });
+
+    // ---------- Nút sao theo dõi trên bảng giá ----------
+    document.addEventListener('submit', async (e) => {
+        const form = e.target.closest('form[data-watch-toggle]');
+        if (!form) return;
+        e.preventDefault();
+        const btn = form.querySelector('.ts-star-btn');
+        if (!btn || btn.disabled) return;
+        const currentlyWatching = form.dataset.watching === '1';
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || form.querySelector('input[name="_token"]')?.value || '';
+        btn.disabled = true;
+        try {
+            const res = await fetch(currentlyWatching ? form.dataset.destroyUrl : form.dataset.storeUrl, {
+                method: currentlyWatching ? 'DELETE' : 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': token,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+                body: currentlyWatching ? undefined : JSON.stringify({ stock_id: Number(form.dataset.stockId) }),
+            });
+            if (!res.ok) throw new Error(res.status);
+            const data = await res.json();
+            const next = Boolean(data.watching);
+            document.querySelectorAll('form[data-watch-toggle][data-stock-id="' + form.dataset.stockId + '"]').forEach((f) => {
+                f.dataset.watching = next ? '1' : '0';
+                f.action = next ? f.dataset.destroyUrl : f.dataset.storeUrl;
+                let methodInput = f.querySelector('input[name="_method"]');
+                if (next && !methodInput) {
+                    methodInput = document.createElement('input');
+                    methodInput.type = 'hidden';
+                    methodInput.name = '_method';
+                    methodInput.value = 'DELETE';
+                    f.prepend(methodInput);
+                } else if (!next && methodInput) {
+                    methodInput.remove();
+                }
+                const b = f.querySelector('.ts-star-btn');
+                if (b) {
+                    b.classList.toggle('is-watching', next);
+                    b.setAttribute('aria-pressed', next ? 'true' : 'false');
+                    b.title = next ? 'Bỏ theo dõi' : 'Thêm vào theo dõi';
+                    const icon = b.querySelector('i');
+                    if (icon) icon.className = next ? 'bi bi-star-fill' : 'bi bi-star';
+                }
+            });
+        } catch (err) {
+            form.submit();
+        } finally {
+            btn.disabled = false;
+        }
     });
 
     // ---------- Hiện/ẩn mật khẩu ----------

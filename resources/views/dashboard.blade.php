@@ -71,7 +71,7 @@
                             <tbody>
                             @foreach ($holdings as $row)
                                 <tr data-href="{{ route('market.show', $row['symbol']) }}">
-                                    <td class="ts-cell-head"><a href="{{ route('market.show', $row['symbol']) }}" class="ts-symbol {{ $row['price_class'] }}">{{ $row['symbol'] }}</a></td>
+                                    <td class="ts-cell-head"><a href="{{ route('market.show', $row['symbol']) }}" class="ts-symbol">{{ $row['symbol'] }}</a></td>
                                     <td class="text-end num" data-label="Khối lượng">@money($row['quantity'])</td>
                                     <td class="text-end num" data-label="Giá vốn TB">@money($row['average_cost'])</td>
                                     <td class="text-end num fw-semibold {{ $row['price_class'] }}" data-label="Giá">@money($row['price'])</td>

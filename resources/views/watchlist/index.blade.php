@@ -15,7 +15,7 @@
             <tbody>
             @forelse ($stocks as $stock)
                 <tr>
-                    <td><a href="{{ route('market.show', $stock->symbol) }}" class="fw-bold text-decoration-none num {{ $stock->priceClass() }}">{{ $stock->symbol }}</a></td>
+                    <td><a href="{{ route('market.show', $stock->symbol) }}" class="ts-symbol num">{{ $stock->symbol }}</a></td>
                     <td class="small">{{ $stock->name }}</td>
                     <td class="text-end num px-ref">@money($stock->reference_price)</td>
                     <td class="text-end num fw-semibold {{ $stock->priceClass() }}">@money($stock->last_price)</td>

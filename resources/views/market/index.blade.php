@@ -15,6 +15,29 @@
     <div class="alert alert-warning py-2 d-flex gap-2 align-items-center"><i class="bi bi-exclamation-triangle"></i> Giá chưa được cập nhật trong 5 phút gần đây. Đây không phải giá thời gian thực.</div>
 @endif
 
+@if ($tickerStocks->isNotEmpty())
+    <div class="ts-ticker-bar" aria-label="Dòng chạy giá cổ phiếu">
+        <div class="ts-ticker-track" style="--ts-ticker-duration: {{ max(24, $tickerStocks->count() * 2.5) }}s">
+            @for ($copy = 0; $copy < 2; $copy++)
+                <div class="ts-ticker-group" @if ($copy === 1) aria-hidden="true" @endif>
+                    @foreach ($tickerStocks as $tStock)
+                        @php
+                            $tChange = $tStock->change();
+                            $tArrow = $tChange > 0 ? '▲ ' : ($tChange < 0 ? '▼ ' : '');
+                        @endphp
+                        <a href="{{ route('market.show', $tStock->symbol) }}" class="ts-ticker-item" @if ($copy === 1) tabindex="-1" @endif>
+                            <span class="ts-ticker-icon">{{ substr($tStock->symbol, 0, 1) }}</span>
+                            <span class="ts-ticker-sym">{{ $tStock->symbol }}</span>
+                            <span class="ts-ticker-price num" data-live="{{ $tStock->symbol }}" data-field="ticker_price">@money($tStock->last_price)</span>
+                            <span class="ts-ticker-badge num {{ $tStock->priceClass() }}" data-live="{{ $tStock->symbol }}" data-field="ticker_percent">{{ $tArrow }}{{ \App\Support\Format::weight(abs($tStock->changePercent())) }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            @endfor
+        </div>
+    </div>
+@endif
+
 <form method="GET" class="ts-filter row g-2 align-items-end" role="search">
     <div class="col-12 col-md-5">
         <label for="q" class="form-label">Tìm mã hoặc tên</label>
@@ -40,22 +63,30 @@
     </div>
 </form>
 
+@php($showWatchCol = $canTrade || ! auth()->check())
+
 {{-- Điện thoại: danh sách gọn, mỗi mã một dòng --}}
 <div class="card d-md-none">
     <div class="list-group list-group-flush">
         @forelse ($stocks as $stock)
-            <a href="{{ route('market.show', $stock->symbol) }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
-                <div class="min-w-0 flex-grow-1">
-                    <div class="ts-symbol fs-6 {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="symbol">{{ $stock->symbol }}
-                        @if (! $stock->isTradable())<span class="badge text-bg-warning ms-1">{{ $stock->status->label() }}</span>@endif</div>
-                    <div class="small text-secondary text-truncate">{{ $stock->name }}</div>
-                    <div class="small text-secondary num">KL <span data-live="{{ $stock->symbol }}" data-field="volume">@money($stock->volume)</span></div>
-                </div>
-                <div class="text-end">
-                    <div class="fw-bold fs-6 num {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="last_price">@money($stock->last_price)</div>
-                    <span class="ts-change-badge num {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="change_text">{{ \App\Support\Format::signed($stock->change()) }} ({{ \App\Support\Format::percent($stock->changePercent()) }})</span>
-                </div>
-            </a>
+            @php($watching = isset($watchedStockIds[$stock->id]))
+            <div class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-3">
+                @if ($showWatchCol)
+                    @include('market._watch-button', ['stock' => $stock, 'canTrade' => $canTrade, 'watching' => $watching])
+                @endif
+                <a href="{{ route('market.show', $stock->symbol) }}" class="d-flex align-items-center gap-3 flex-grow-1 min-w-0 text-decoration-none text-reset">
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="ts-symbol fs-6" data-live="{{ $stock->symbol }}" data-field="symbol">{{ $stock->symbol }}
+                            @if (! $stock->isTradable())<span class="badge text-bg-warning ms-1">{{ $stock->status->label() }}</span>@endif</div>
+                        <div class="small text-secondary text-truncate">{{ $stock->name }}</div>
+                        <div class="small text-secondary num">KL <span data-live="{{ $stock->symbol }}" data-field="volume">@money($stock->volume)</span></div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold fs-6 num {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="last_price">@money($stock->last_price)</div>
+                        <span class="ts-change-badge num {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="change_text">{{ \App\Support\Format::signed($stock->change()) }} ({{ \App\Support\Format::percent($stock->changePercent()) }})</span>
+                    </div>
+                </a>
+            </div>
         @empty
             <x-empty icon="bi-search" text="Không tìm thấy mã nào phù hợp. Thử từ khóa khác hoặc xóa bộ lọc." />
         @endforelse
@@ -67,6 +98,9 @@
         <table class="table table-hover">
             <thead>
             <tr>
+                @if ($showWatchCol)
+                    <th class="ts-star-col"><span class="visually-hidden">Theo dõi</span></th>
+                @endif
                 <th>@include('partials.sort-link', ['column' => 'symbol', 'label' => 'Mã'])</th>
                 <th>Doanh nghiệp</th>
                 <th class="text-end">Trần</th>
@@ -79,9 +113,15 @@
             </thead>
             <tbody>
             @forelse ($stocks as $stock)
+                @php($watching = isset($watchedStockIds[$stock->id]))
                 <tr data-href="{{ route('market.show', $stock->symbol) }}">
+                    @if ($showWatchCol)
+                        <td class="ts-star-col">
+                            @include('market._watch-button', ['stock' => $stock, 'canTrade' => $canTrade, 'watching' => $watching])
+                        </td>
+                    @endif
                     <td class="ts-cell-head">
-                        <a href="{{ route('market.show', $stock->symbol) }}" class="ts-symbol {{ $stock->priceClass() }}" data-live="{{ $stock->symbol }}" data-field="symbol">{{ $stock->symbol }}</a>
+                        <a href="{{ route('market.show', $stock->symbol) }}" class="ts-symbol" data-live="{{ $stock->symbol }}" data-field="symbol">{{ $stock->symbol }}</a>
                         @if (! $stock->isTradable())<span class="badge text-bg-warning ms-1">{{ $stock->status->label() }}</span>@endif
                     </td>
                     <td class="text-secondary"><span class="d-inline-block text-truncate align-middle" style="max-width:240px" title="{{ $stock->name }}{{ $stock->industry ? ' · '.$stock->industry : '' }}">{{ $stock->name }}</span></td>
@@ -93,7 +133,7 @@
                     <td class="text-end num" data-label="Tổng KL" data-live="{{ $stock->symbol }}" data-field="volume">@money($stock->volume)</td>
                 </tr>
             @empty
-                <tr><td colspan="8"><x-empty icon="bi-search" text="Không tìm thấy mã nào phù hợp. Thử từ khóa khác hoặc xóa bộ lọc." /></td></tr>
+                <tr><td colspan="{{ $showWatchCol ? 9 : 8 }}"><x-empty icon="bi-search" text="Không tìm thấy mã nào phù hợp. Thử từ khóa khác hoặc xóa bộ lọc." /></td></tr>
             @endforelse
             </tbody>
         </table>
@@ -103,4 +143,4 @@
 <p class="small text-secondary mt-2">Màu giá: <span class="px-ceil fw-semibold">trần</span> · <span class="px-up fw-semibold">tăng</span> · <span class="px-ref fw-semibold">tham chiếu</span> · <span class="px-down fw-semibold">giảm</span> · <span class="px-floor fw-semibold">sàn</span>. Bấm vào một mã để xem chi tiết và đặt lệnh.</p>
 @endsection
 
-@include('partials.live-prices', ['symbols' => $stocks->pluck('symbol')->all()])
+@include('partials.live-prices', ['symbols' => $tickerStocks->pluck('symbol')->merge($stocks->pluck('symbol'))->unique()->values()->all()])

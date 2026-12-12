@@ -15,11 +15,14 @@
         const indicator = document.getElementById('live-indicator');
 
         function apply(stock) {
+            const arrow = stock.change > 0 ? '▲ ' : (stock.change < 0 ? '▼ ' : '');
             document.querySelectorAll('[data-live="' + stock.symbol + '"]').forEach((el) => {
                 const field = el.dataset.field;
                 const text = {
                     last_price: fmt(stock.last_price),
+                    ticker_price: fmt(stock.last_price),
                     change_text: stock.change_text,
+                    ticker_percent: stock.percent_text !== undefined ? (arrow + stock.percent_text) : undefined,
                     volume: fmt(stock.volume),
                     price_source: stock.price_source,
                     price_at_text: stock.price_at_text,
@@ -29,7 +32,7 @@
                     el.classList.add('live-flash');
                     setTimeout(() => el.classList.remove('live-flash'), 800);
                 }
-                if (['symbol', 'last_price', 'change_text'].includes(field)) {
+                if (['last_price', 'change_text', 'ticker_percent'].includes(field)) {
                     el.classList.remove(...classes);
                     el.classList.add(stock.price_class);
                 }

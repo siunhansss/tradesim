@@ -63,7 +63,7 @@
                 @foreach ($open as $row)
                     <tr>
                         <td class="ts-cell-head">
-                            <a href="{{ route('market.show', $row['symbol']) }}" class="ts-symbol fs-6 {{ $row['price_class'] }}">{{ $row['symbol'] }}</a>
+                            <a href="{{ route('market.show', $row['symbol']) }}" class="ts-symbol fs-6">{{ $row['symbol'] }}</a>
                             <div class="small text-secondary d-none d-md-block text-truncate" style="max-width:180px" title="{{ $row['name'] }}">{{ $row['name'] }}</div>
                         </td>
                         <td class="text-end num" data-label="Khối lượng">@money($row['quantity'])</td>
