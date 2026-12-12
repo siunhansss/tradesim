@@ -232,6 +232,23 @@
         }
     });
 
+    // ---------- Chuyển trang nhỏ trên bảng Diễn biến thị trường ----------
+    document.addEventListener('click', (e) => {
+        const dot = e.target.closest('[data-board-dot]');
+        if (!dot) return;
+        const card = dot.closest('[data-board-card]');
+        if (!card) return;
+        const target = dot.dataset.boardDot;
+        card.querySelectorAll('[data-board-pane]').forEach((p) => {
+            p.classList.toggle('is-active', p.dataset.boardPane === target);
+        });
+        card.querySelectorAll('[data-board-dot]').forEach((d) => {
+            const active = d === dot;
+            d.classList.toggle('is-active', active);
+            d.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+    });
+
     // ---------- Hiện/ẩn mật khẩu ----------
     document.querySelectorAll('input[type=password]').forEach((input) => {
         const wrap = document.createElement('div');

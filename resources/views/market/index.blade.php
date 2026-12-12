@@ -142,6 +142,8 @@
 </div>
 <div class="mt-3">{{ $stocks->links() }}</div>
 <p class="small text-secondary mt-2">Màu giá: <span class="px-ceil fw-semibold">trần</span> · <span class="px-up fw-semibold">tăng</span> · <span class="px-ref fw-semibold">tham chiếu</span> · <span class="px-down fw-semibold">giảm</span> · <span class="px-floor fw-semibold">sàn</span>. Bấm vào một mã để xem chi tiết và đặt lệnh.</p>
+
+@include('market._market-summary')
 @endsection
 
 @include('partials.live-prices', ['symbols' => $tickerStocks->pluck('symbol')->merge($stocks->pluck('symbol'))->unique()->values()->all()])

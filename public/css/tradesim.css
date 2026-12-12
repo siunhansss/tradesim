@@ -290,6 +290,36 @@ tr[data-href].ts-row-clicked .ts-symbol,
     .ts-ticker-group[aria-hidden="true"] { display: none; }
 }
 
+/* Diễn biến thị trường (Top tăng/giảm giá & giá trị giao dịch) */
+.ts-board-card { border-radius: 12px; }
+.ts-board-card .card-body { padding: 20px; }
+.ts-board-pane { display: none; }
+.ts-board-pane.is-active { display: block; }
+.ts-board-grid-change { display: grid; grid-template-columns: minmax(90px, 1.1fr) minmax(90px, 1fr) minmax(105px, 1fr); align-items: center; gap: 10px; }
+.ts-board-grid-bar { display: grid; grid-template-columns: minmax(90px, auto) 1fr minmax(84px, auto); align-items: center; gap: 12px; }
+.ts-board-head { font-size: .75rem; color: var(--ts-muted); padding-bottom: 10px; }
+.ts-board-list { display: flex; flex-direction: column; gap: 4px; }
+.ts-board-row {
+    padding: 8px 6px; margin: 0 -6px; border-radius: 8px;
+    text-decoration: none; color: var(--ts-text); transition: background-color .15s ease;
+}
+.ts-board-row:hover { background: var(--ts-hover); }
+.ts-board-row:hover .ts-symbol { color: var(--ts-primary); }
+.ts-board-sym-wrap { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.ts-board-avatar {
+    width: 28px; height: 28px; border-radius: 999px; flex: none;
+    display: inline-grid; place-items: center; font-size: .6875rem; font-weight: 700;
+    background: var(--ts-surface-2); color: var(--ts-text-2); border: 1px solid var(--ts-border);
+}
+.ts-board-vol { color: var(--ts-text); font-weight: 500; }
+.ts-board-bar-wrap { display: flex; align-items: center; height: 18px; }
+.ts-board-bar { display: block; height: 14px; border-radius: 4px; transition: width .25s ease; }
+.ts-board-bar.up { background: linear-gradient(90deg, rgba(15, 138, 79, .45), #0f8a4f); }
+.ts-board-bar.down { background: linear-gradient(90deg, rgba(217, 45, 32, .45), #d92d20); }
+.ts-board-dots { display: flex; justify-content: center; gap: 8px; }
+.ts-board-dot { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; background: var(--ts-border-strong); cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+.ts-board-dot.is-active { background: var(--ts-text); transform: scale(1.15); }
+
 /* Ô số có nút +/- */
 .ts-stepper { display: flex; align-items: stretch; }
 .ts-stepper .form-control { text-align: center; border-radius: 0; font-weight: 600; font-variant-numeric: tabular-nums; -moz-appearance: textfield; box-shadow: none; }

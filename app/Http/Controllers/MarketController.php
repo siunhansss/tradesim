@@ -44,7 +44,7 @@ class MarketController extends Controller
         $tickerStocks = Stock::query()
             ->visible()
             ->orderBy('symbol')
-            ->get(['id', 'symbol', 'name', 'reference_price', 'ceiling_price', 'floor_price', 'last_price']);
+            ->get(['id', 'symbol', 'name', 'reference_price', 'ceiling_price', 'floor_price', 'last_price', 'volume']);
         $user = $request->user();
         $canTrade = $user?->can('trade') ?? false;
         $watchedStockIds = $canTrade ? $user->watchlists()->pluck('stock_id')->flip()->all() : [];
@@ -52,6 +52,10 @@ class MarketController extends Controller
         return view('market.index', [
             'stocks' => $stocks,
             'tickerStocks' => $tickerStocks,
+            'topGainers' => $tickerStocks->filter(fn (Stock $s) => $s->change() > 0)->sortByDesc(fn (Stock $s) => $s->changePercent())->take(5)->values(),
+            'topLosers' => $tickerStocks->filter(fn (Stock $s) => $s->change() < 0)->sortBy(fn (Stock $s) => $s->changePercent())->take(5)->values(),
+            'topTurnover' => $tickerStocks->sortByDesc(fn (Stock $s) => $s->last_price * $s->volume)->take(5)->values(),
+            'topLosersValue' => $tickerStocks->filter(fn (Stock $s) => $s->change() < 0)->sortByDesc(fn (Stock $s) => $s->last_price * $s->volume)->take(5)->values(),
             'canTrade' => $canTrade,
             'watchedStockIds' => $watchedStockIds,
             'filters' => $filters,
