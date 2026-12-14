@@ -35,6 +35,12 @@ class StockSeeder extends Seeder
         'HAG' => 'Doanh nghiệp nông nghiệp quy mô lớn tập trung vào trồng trọt cây ăn trái (chuối, sầu riêng) và chăn nuôi theo mô hình nông nghiệp tuần hoàn.',
     ];
 
+    /** Mô tả doanh nghiệp của một mã; null nếu mã mới thêm chưa có mô tả. */
+    public static function description(string $symbol): ?string
+    {
+        return self::DESCRIPTIONS[$symbol] ?? null;
+    }
+
     private const STOCKS = [
         ['VNM', 'CTCP Sữa Việt Nam', 'Thực phẩm', 61800],
         ['FPT', 'CTCP FPT', 'Công nghệ', 118500],
@@ -97,7 +103,7 @@ class StockSeeder extends Seeder
                 'name' => $name,
                 'exchange' => 'HOSE',
                 'industry' => $industry,
-                'description' => self::DESCRIPTIONS[$symbol] ?? null,
+                'description' => self::description($symbol),
                 'reference_price' => $close,
                 ...Stock::priceBand($close),
                 'last_price' => $close,
