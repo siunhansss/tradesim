@@ -29,6 +29,16 @@
 | M09 REST API chỉ đọc (Sanctum), tài liệu OpenAPI | Có (Unreleased) |
 | M10 Trang tổng quan Admin, xem tài chính người dùng có audit (BR-17), bút toán ADJUST | Có (Unreleased) |
 
+## Học tập
+
+Tài khoản Trader vào **Học tập** từ thanh bên hoặc trang Tổng quan. Trên điện thoại, chọn **Thêm → Học tập**. Có thể học cả khi thị trường đóng. Mỗi bài có một ví dụ, liên kết thực hành và ba câu trắc nghiệm. Hệ thống chấm trên máy chủ, giải thích từng đáp án và ghi nhận hoàn thành khi điểm cao nhất đạt ít nhất 2/3. Nộp bài không tạo lệnh hay thay đổi ví.
+
+Admin vào **Quản lý → Bài học và câu hỏi** để thêm, sửa, ẩn hoặc công bố bài. Thứ tự nhỏ hơn xuất hiện trước. Khi thay đổi đề hoặc lời giải, hệ thống giữ các lần làm cũ và chỉ tính tiến độ cho phiên bản mới. Đổi tiêu đề, thứ tự hoặc ẩn rồi mở lại bài giữ nguyên tiến độ.
+
+Khi nâng cấp bản đã cài đặt, chạy `php artisan migrate` để tạo hai bảng học tập và nạp một lần 8 bài mẫu từ `database/data/lessons-v1.json`. Không cần tạo lại cơ sở dữ liệu. Chạy `php artisan test --filter=LearningTest` để kiểm tra riêng chức năng này.
+
+Nội dung nhập môn tham khảo [Investor.gov về cổ phiếu](https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks), [phân bổ và đa dạng hóa](https://www.investor.gov/introduction-investing/getting-started/asset-allocation), [FINRA về ngân sách](https://syndication.finra.org/content/financial-tips-new-investors) và [cách đọc nến của Schwab](https://welcome.schwab.com/content/introduction-to-thinkorswim-web). Ví dụ đặt lệnh, phí và thuế dùng [quy tắc mô phỏng của TradeSim](docs/design/matching-rules.md).
+
 ## Yêu cầu hệ thống
 
 - PHP 8.4 trở lên (dự án khóa ở PHP 8.4 trong composer.json), Composer 2
