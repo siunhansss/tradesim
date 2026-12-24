@@ -35,11 +35,15 @@ jobs:
           extensions: mbstring, pdo_mysql, intl, bcmath
           coverage: none
 
+      - name: Xác định thư mục cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir --absolute)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Composer
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
-          path: ~/.composer/cache/files
-          key: composer-${{ hashFiles('composer.lock') }}
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
 
       - name: Kiểm tra composer.json
         run: composer validate --strict --no-check-publish
@@ -84,11 +88,15 @@ jobs:
           extensions: mbstring, pdo_mysql, intl, bcmath
           coverage: pcov
 
+      - name: Xác định thư mục cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir --absolute)" >> "$GITHUB_OUTPUT"
+
       - name: Cache Composer
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
-          path: ~/.composer/cache/files
-          key: composer-${{ hashFiles('composer.lock') }}
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
 
       - name: Cài thư viện
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -120,7 +128,7 @@ jobs:
 
       - name: Lưu báo cáo kiểm thử
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: build/
@@ -132,9 +140,9 @@ jobs:
     needs: quality
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: Build image (không đẩy lên registry)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: false
