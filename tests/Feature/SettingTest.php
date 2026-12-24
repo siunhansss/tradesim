@@ -9,6 +9,7 @@ use App\Models\Trade;
 use App\Models\User;
 use App\Services\WalletService;
 use Database\Seeders\MarketSettingSeeder;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -82,6 +83,28 @@ class SettingTest extends TestCase
         $this->assertFalse(MarketSetting::isMarketOpen($at('2026-11-30 12:00')));
         $this->assertFalse(MarketSetting::isMarketOpen($at('2026-11-30 14:45')));
         $this->assertFalse(MarketSetting::isMarketOpen($at('2026-11-28 10:00')));
+    }
+
+    public function test_scheduler_closes_only_at_latest_configured_end_on_weekdays(): void
+    {
+        $this->assertSame('14:45', MarketSetting::closeTime());
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event) => str_contains((string) $event->command, 'tradesim:close-session'));
+        $this->assertNotNull($event);
+        $this->actingAs($this->admin)->put('/admin/settings', $this->validData([
+            'market_mode' => 'auto', 'trading_sessions' => '13:00-15:30,09:00-11:30',
+        ]))->assertSessionHasNoErrors();
+        $this->assertSame('15:30', MarketSetting::closeTime());
+        $due = function (string $time) use ($event): bool {
+            $this->travelTo(Carbon::parse($time, 'Asia/Ho_Chi_Minh'));
+
+            return $event->isDue($this->app) && $event->filtersPass($this->app);
+        };
+
+        $this->assertFalse($due('2026-11-30 11:30'));
+        $this->assertFalse($due('2026-11-30 14:45'));
+        $this->assertTrue($due('2026-11-30 15:30'));
+        $this->assertFalse($due('2026-11-28 15:30'));
     }
 
     public function test_invalid_session_schedule_is_rejected(): void

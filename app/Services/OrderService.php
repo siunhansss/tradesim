@@ -129,6 +129,8 @@ class OrderService
         $limitPrice = $type === OrderType::Limit ? (int) $data['limit_price'] : null;
         // Lệnh MP giữ tiền và khớp theo giá hiện tại; lệnh LO giữ tiền theo giá đặt.
         $price = $limitPrice ?? $stock->last_price;
+        $maxFill = $type === OrderType::Limit ? MarketSetting::maxFillPerTick() : $quantity;
+        $reserve = $side === OrderSide::Buy ? $this->calc->buyReservation($quantity, $price, $maxFill) : 0;
 
         $holding = Holding::query()
             ->where('user_id', $user->id)->where('stock_id', $stock->id)
@@ -149,7 +151,7 @@ class OrderService
 
         $reason = $this->preTradeCheck($user, $stock, $type, $limitPrice)
             ?? ($side === OrderSide::Buy
-                ? $this->checkCash($wallet, $quantity, $price)
+                ? $this->checkCash($wallet, $reserve)
                 : $this->checkShares($holding, $quantity));
 
         if ($reason !== null) {
@@ -163,7 +165,6 @@ class OrderService
 
         // Giữ trước tài sản cho lệnh (BR-05): tiền với lệnh mua, cổ phiếu với lệnh bán.
         if ($side === OrderSide::Buy) {
-            $reserve = $this->calc->buyReservation($quantity, $price);
             $order->reserved_amount = $reserve;
             $order->save();
             $wallet->reserved += $reserve;
@@ -181,7 +182,6 @@ class OrderService
         } elseif ($this->isMarketable($side, $limitPrice, $stock->last_price)) {
             // Lệnh LO đặt giá mua ≥ (hoặc bán ≤) giá hiện tại khớp ngay như trên sàn thật,
             // tối đa max_fill_per_tick cổ phiếu; phần còn lại chờ Price Engine (matching-rules.md).
-            $maxFill = max(100, intdiv((int) MarketSetting::value('max_fill_per_tick'), 100) * 100);
             $this->matching->fill($order, min($quantity, $maxFill), $stock->last_price, $wallet, $holding, $stock);
         }
 
@@ -198,10 +198,8 @@ class OrderService
         return $side === OrderSide::Buy ? $lastPrice <= $limitPrice : $lastPrice >= $limitPrice;
     }
 
-    private function checkCash(Wallet $wallet, int $quantity, int $price): ?string
+    private function checkCash(Wallet $wallet, int $need): ?string
     {
-        $need = $this->calc->buyReservation($quantity, $price);
-
         return $need > $wallet->available()
             ? 'Số dư khả dụng không đủ: cần '.Format::money($need).' đ, khả dụng '.Format::money($wallet->available()).' đ.'
             : null;

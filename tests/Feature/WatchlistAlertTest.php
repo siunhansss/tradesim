@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AlertStatus;
 use App\Jobs\EvaluatePriceAlerts;
+use App\Models\MarketSetting;
 use App\Models\PriceAlert;
 use App\Models\Stock;
 use App\Models\User;
@@ -101,6 +102,37 @@ class WatchlistAlertTest extends TestCase
         app(PriceEngine::class)->tick('test');
 
         Queue::assertPushed(EvaluatePriceAlerts::class);
+    }
+
+    public function test_delayed_worker_uses_each_tick_without_replaying_old_prices_after_rearming(): void
+    {
+        Queue::fake();
+        $this->freezeTime();
+        $this->createAlert();
+        $alert = PriceAlert::query()->sole();
+        MarketSetting::put('price_volatility', '0');
+        $engine = app(PriceEngine::class);
+        $this->stock->update(['last_price' => 27_600]);
+        $hit = now();
+        $engine->tick('test');
+        $this->travel(5)->seconds();
+        $this->stock->update(['last_price' => 27_000]);
+        $engine->tick('test');
+
+        Queue::assertPushed(EvaluatePriceAlerts::class, 2);
+        [$high, $low] = Queue::pushed(EvaluatePriceAlerts::class)->values()->all();
+        $low->handle();
+        $this->assertSame(AlertStatus::Active, $alert->fresh()->status);
+        $high->handle();
+        $alert->refresh();
+        $this->assertSame(27_600, $alert->triggered_price);
+        $this->assertSame($hit->toDateTimeString(), $alert->triggered_at->toDateTimeString());
+        $this->assertSame(1, $this->trader->notifications()->count());
+
+        $alert->update(['status' => AlertStatus::Active, 'triggered_at' => null, 'triggered_price' => null]);
+        $high->handle();
+        $this->assertSame(AlertStatus::Active, $alert->fresh()->status);
+        $this->assertSame(1, $this->trader->notifications()->count());
     }
 
     public function test_only_owner_can_edit_or_delete_alert(): void

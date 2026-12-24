@@ -79,7 +79,7 @@
                         <div class="d-flex flex-wrap gap-1 mt-2">
                             <button type="button" class="ts-chip px-floor" data-set-price="{{ $stock->floor_price }}">Sàn</button>
                             <button type="button" class="ts-chip px-ref" data-set-price="{{ $stock->reference_price }}">TC</button>
-                            <button type="button" class="ts-chip" data-set-price="{{ $stock->last_price }}">Giá hiện tại</button>
+                            <button type="button" class="ts-chip" data-current-price data-set-price="{{ $stock->last_price }}">Giá hiện tại</button>
                             <button type="button" class="ts-chip px-ceil" data-set-price="{{ $stock->ceiling_price }}">Trần</button>
                         </div>
                         @error('limit_price')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -126,8 +126,10 @@
                     window.tsTickSize = (p) => (p < 10000 ? 10 : (p < 50000 ? 50 : 100));
                     (function () {
                         const form = document.getElementById('order-ticket');
-                        const lastPrice = {{ $stock->last_price }};
+                        let lastPrice = {{ $stock->last_price }};
+                        const currentPrice = form.querySelector('[data-current-price]');
                         const feeRate = {{ $feeRate }}, taxRate = {{ $taxRate }};
+                        const maxFill = {{ \App\Models\MarketSetting::maxFillPerTick() }};
                         const cash = {{ (int) ($wallet?->available() ?? 0) }};
                         const shares = {{ (int) ($holding?->availableQuantity() ?? 0) }};
                         const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
@@ -135,10 +137,23 @@
 
                         function side() { return form.querySelector('input[name=side]:checked')?.value ?? 'buy'; }
                         function price() { return form.type.value === 'LO' ? Number(priceInput.value || 0) : lastPrice; }
+                        // Cùng quy tắc làm tròn từng lần khớp với FinanceCalculator.
+                        function charge(qty, rate) {
+                            const cost = (n) => Math.ceil(Math.round(n * price() * rate * 1e6) / 1e6);
+                            if (form.type.value !== 'LO' || qty <= maxFill) return cost(qty);
+                            return Math.floor(qty / maxFill) * cost(maxFill) + cost(qty % maxFill);
+                        }
                         function maxQty() {
                             if (side() === 'sell') return Math.floor(shares / 100) * 100;
                             const p = price();
-                            return p > 0 ? Math.floor(cash / (p * (1 + feeRate)) / 100) * 100 : 0;
+                            if (p <= 0) return 0;
+                            let lo = 0, hi = Math.min({{ \App\Http\Requests\PlaceOrderRequest::MAX_QUANTITY }} / 100, Math.floor(cash / p / 100));
+                            while (lo < hi) {
+                                const lots = Math.ceil((lo + hi) / 2);
+                                if (lots * 100 * p + charge(lots * 100, feeRate) <= cash) lo = lots;
+                                else hi = lots - 1;
+                            }
+                            return lo * 100;
                         }
                         function refresh() {
                             const isLimit = form.type.value === 'LO';
@@ -148,8 +163,9 @@
                             document.getElementById('type-help').textContent = isLimit
                                 ? 'Đặt giá mong muốn; lệnh chờ khớp khi giá thị trường chạm giá đặt.'
                                 : 'Khớp ngay theo giá hiện tại ' + fmt(lastPrice) + ' đ.';
-                            const value = Number(qtyInput.value || 0) * price();
-                            const fee = Math.ceil(value * feeRate) + (s === 'sell' ? Math.ceil(value * taxRate) : 0);
+                            const qty = Number(qtyInput.value || 0);
+                            const value = qty * price();
+                            const fee = charge(qty, feeRate) + (s === 'sell' ? charge(qty, taxRate) : 0);
                             document.getElementById('ticket-value').textContent = fmt(value) + ' đ';
                             document.getElementById('ticket-fee').textContent = fmt(fee) + ' đ';
                             document.getElementById('ticket-total-label').textContent = s === 'buy' ? 'Tổng tiền cần' : 'Tiền thu về dự kiến';
@@ -160,6 +176,13 @@
                             btn.className = 'btn btn-lg w-100 ' + (s === 'buy' ? 'btn-success' : 'btn-danger');
                             btn.textContent = (s === 'buy' ? 'Đặt lệnh mua ' : 'Đặt lệnh bán ') + '{{ $stock->symbol }}';
                         }
+                        document.addEventListener('ts:quote', ({ detail: quote }) => {
+                            if (quote.symbol !== '{{ $stock->symbol }}') return;
+                            lastPrice = quote.last_price;
+                            currentPrice.dataset.setPrice = String(lastPrice);
+                            // Cập nhật dự toán MP, giữ nguyên giá LO người dùng đang nhập.
+                            refresh();
+                        });
                         form.addEventListener('click', (e) => {
                             const p = e.target.closest('[data-set-price]');
                             if (p) { priceInput.value = p.dataset.setPrice; refresh(); }

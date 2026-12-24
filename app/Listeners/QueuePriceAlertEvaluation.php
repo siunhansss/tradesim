@@ -11,7 +11,7 @@ class QueuePriceAlertEvaluation
     public function handle(PricesUpdated $event): void
     {
         if ($event->stockIds !== []) {
-            EvaluatePriceAlerts::dispatch($event->stockIds);
+            EvaluatePriceAlerts::dispatch($event->stockIds, $event->prices, $event->recordedAt);
         }
     }
 }

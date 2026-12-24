@@ -9,6 +9,13 @@ class PricesUpdated
 {
     use Dispatchable;
 
-    /** @param  list<int>  $stockIds  các mã vừa đổi giá */
-    public function __construct(public array $stockIds) {}
+    /**
+     * @param  list<int>  $stockIds  các mã vừa đổi giá
+     * @param  array<int, int>  $prices  giá theo ID cổ phiếu
+     */
+    public function __construct(
+        public array $stockIds,
+        public array $prices = [],
+        public ?string $recordedAt = null,
+    ) {}
 }

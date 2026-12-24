@@ -11,14 +11,18 @@ class UpdatePrices extends Command
 
     protected $description = 'Sinh giá mô phỏng mới và khớp các lệnh LO thỏa điều kiện';
 
-    public function handle(PriceEngine $engine): int
+    public function handle(): int
     {
         $times = max(1, (int) $this->option('times'));
 
         for ($i = 1; $i <= $times; $i++) {
-            $r = $engine->tick('artisan');
+            // Mỗi vòng lấy cấu hình phí mới, kể cả khi chạy nhiều lần với --times.
+            $r = app(PriceEngine::class)->tick('artisan');
             $this->line(sprintf('[%d/%d] %s: %d mã cập nhật, %d lần khớp, %d lỗi', $i, $times, $r['status'], $r['updated'], $r['fills'], $r['errors']));
 
+            if ($r['status'] === 'failed') {
+                return self::FAILURE;
+            }
             if ($r['status'] === 'skipped') {
                 $this->warn('Phiên mô phỏng đang đóng. Admin mở phiên trong trang Cấu hình.');
                 break;

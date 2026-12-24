@@ -33,7 +33,7 @@ class LimitOrderMatcher
      */
     public function run(): array
     {
-        $maxFill = max(100, intdiv((int) MarketSetting::value('max_fill_per_tick'), 100) * 100);
+        $maxFill = MarketSetting::maxFillPerTick();
         $fills = 0;
         $errors = [];
 
@@ -80,8 +80,7 @@ class LimitOrderMatcher
         }
 
         $quantity = min($order->remainingQuantity(), $maxFill);
-        $this->matching->fill($order, $quantity, $price, $wallet, $holding, $stock);
 
-        return true;
+        return $this->matching->fill($order, $quantity, $price, $wallet, $holding, $stock) !== null;
     }
 }

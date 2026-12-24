@@ -31,8 +31,16 @@ class ReportService
         $before = PortfolioSnapshot::query()->where('user_id', $user->id)
             ->where('snapshot_date', '<', $dayFrom)->orderByDesc('snapshot_date')->first();
 
-        $opening = $before->total_assets ?? $snapshots->first()?->total_assets;
-        $closing = $snapshots->last()?->total_assets;
+        $first = $before ?? $snapshots->first();
+        $last = $snapshots->last();
+        $opening = $first?->total_assets;
+        $closing = $last?->total_assets;
+        // So sánh trên cùng hai mốc chụp, loại cả tăng lẫn giảm vốn do Admin điều chỉnh.
+        $roi = null;
+        if ($first !== null && $last !== null && $first->total_assets > 0) {
+            $capitalChange = $last->net_invested - $first->net_invested;
+            $roi = ($last->total_assets - $first->total_assets - $capitalChange) / $first->total_assets * 100;
+        }
 
         $trades = Trade::query()->with('stock:id,symbol')->where('user_id', $user->id)
             ->whereBetween('executed_at', [$start->copy()->utc(), $end->copy()->utc()])
@@ -50,7 +58,7 @@ class ReportService
             'end' => $end,
             'opening' => $opening,
             'closing' => $closing,
-            'roi' => $opening && $closing !== null ? ($closing - $opening) / $opening * 100 : null,
+            'roi' => $roi,
             'mdd' => $this->calc->maxDrawdown($snapshots->pluck('total_assets')->all()),
             'snapshot_days' => $snapshots->count(),
             'trade_count' => $trades->count(),

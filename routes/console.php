@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schedule;
 |
 | - Price Engine: lịch gọi mỗi 5 giây nhưng chỉ chạy khi đã qua đủ chu kỳ price_interval_seconds
 |   (mặc định 30 giây, demo 5 giây – mục 6.2). Engine tự bỏ qua khi phiên mô phỏng đóng.
-| - Chốt phiên 14:45, chụp ảnh danh mục theo snapshot_time (mặc định 15:05), đối soát 15:10;
+| - Chốt khi hết phiên cuối, chụp ảnh danh mục theo snapshot_time (mặc định 15:05), đối soát 15:10;
 |   thứ Hai đến thứ Sáu, giờ Việt Nam.
 */
 
@@ -18,11 +18,13 @@ Schedule::command('tradesim:prices')
     ->when(fn () => PriceEngine::isDue())
     ->withoutOverlapping();
 
-// Chốt phiên lúc 14:45 giờ Việt Nam, thứ Hai đến thứ Sáu (issue #12).
+// Đọc cấu hình khi xét lịch để không truy vấn CSDL khi khởi động Artisan hay chạy migrate.
 Schedule::command('tradesim:close-session')
     ->weekdays()
-    ->at('14:45')
-    ->timezone('Asia/Ho_Chi_Minh');
+    ->everyMinute()
+    ->timezone(config('tradesim.display_timezone'))
+    ->when(fn () => now(config('tradesim.display_timezone'))->format('H:i') === MarketSetting::closeTime())
+    ->withoutOverlapping();
 
 // Chụp ảnh danh mục theo giờ Admin cấu hình (quy trình 5.9c, BR-16). Chốt phiên cũng tự chụp.
 Schedule::command('tradesim:snapshot')
@@ -32,7 +34,7 @@ Schedule::command('tradesim:snapshot')
     ->when(fn () => now('Asia/Ho_Chi_Minh')->format('H:i') === (string) MarketSetting::value('snapshot_time'))
     ->withoutOverlapping();
 
-// Đối soát dữ liệu lúc 15:10 giờ Việt Nam, sau chốt phiên (issue #20).
+// Đối soát dữ liệu lúc 15:10 giờ Việt Nam (issue #20).
 Schedule::command('tradesim:reconcile')
     ->weekdays()
     ->at('15:10')
