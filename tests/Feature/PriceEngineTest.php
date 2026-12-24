@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Services\LimitOrderMatcher;
 use App\Services\PriceEngine;
+use App\Services\ReconciliationService;
 use App\Services\WalletService;
 use Database\Seeders\MarketSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -141,6 +142,81 @@ class PriceEngineTest extends TestCase
 
         $this->assertSame(0, app(LimitOrderMatcher::class)->run()['fills']);
         $this->assertSame(OrderStatus::Pending, Order::query()->sole()->status);
+    }
+
+    public function test_fee_change_recalculates_reserve_for_unfilled_shares(): void
+    {
+        $this->order(['quantity' => 1500, 'limit_price' => 26_000]);
+        $order = Order::query()->sole();
+        $this->assertSame(39_058_500, $order->reserved_amount);
+
+        MarketSetting::put('fee_rate', '0.002');
+        $this->setPrice(26_000);
+        $this->assertSame(1, app(LimitOrderMatcher::class)->run()['fills']);
+        $this->assertSame(52_000, Trade::query()->sole()->fee);
+        $this->assertSame(13_026_000, $order->fresh()->reserved_amount);
+        $this->assertSame(13_026_000, Wallet::query()->sole()->reserved);
+        $this->assertTrue(app(ReconciliationService::class)->run('test')['ok']);
+
+        MarketSetting::put('fee_rate', '0.001');
+        $this->assertSame(1, app(LimitOrderMatcher::class)->run()['fills']);
+        $this->assertSame(0, Wallet::query()->sole()->reserved);
+        $this->assertSame(60_935_000, Wallet::query()->sole()->balance);
+        $this->assertTrue(app(ReconciliationService::class)->run('test')['ok']);
+    }
+
+    public function test_fee_shortfall_keeps_order_pending_without_spending_other_reservations(): void
+    {
+        $this->order(['limit_price' => 26_000]);
+        $this->order(['limit_price' => 25_500]);
+        $wallet = Wallet::query()->sole();
+        app(WalletService::class)->adjust($wallet, -$wallet->available(), 'Test phí tăng', User::factory()->admin()->create());
+        $before = $wallet->fresh();
+        MarketSetting::put('fee_rate', '0.002');
+        $this->setPrice(26_000);
+
+        $this->assertSame(['fills' => 0, 'errors' => []], app(LimitOrderMatcher::class)->run());
+        $this->assertSame(2, Order::query()->where('status', 'pending')->count());
+        $this->assertSame(0, Trade::query()->count());
+        $this->assertSame($before->reserved, $wallet->fresh()->reserved);
+        $this->assertSame($before->balance, $wallet->fresh()->balance);
+
+        $this->setPrice(25_950);
+        $this->assertSame(1, app(LimitOrderMatcher::class)->run()['fills']);
+        $this->assertSame(25_538_250, $wallet->fresh()->reserved);
+        $this->assertTrue(app(ReconciliationService::class)->run('test')['ok']);
+    }
+
+    public function test_buy_reserves_rounded_fees_for_each_partial_fill(): void
+    {
+        MarketSetting::put('max_fill_per_tick', '100');
+        $this->stock->update(['reference_price' => 9900, ...Stock::priceBand(9900), 'last_price' => 9950]);
+        $this->order(['quantity' => 200, 'limit_price' => 9910]);
+        $this->assertSame(1_984_974, Wallet::query()->sole()->reserved);
+
+        $this->setPrice(9910);
+        $this->assertSame(1, app(LimitOrderMatcher::class)->run()['fills']);
+        $this->assertSame(992_487, Wallet::query()->sole()->reserved);
+        $this->assertSame(1, app(LimitOrderMatcher::class)->run()['fills']);
+        $this->assertSame(0, Wallet::query()->sole()->reserved);
+        $this->assertTrue(app(ReconciliationService::class)->run('test')['ok']);
+    }
+
+    public function test_matching_errors_reach_admin_job_log_and_command_exit_code(): void
+    {
+        $this->mock(LimitOrderMatcher::class)->shouldReceive('run')
+            ->andReturn(['fills' => 1, 'errors' => ['Lệnh lỗi thử nghiệm']]);
+
+        $result = app(PriceEngine::class)->tick('test');
+        $this->assertSame(['status' => 'failed', 'updated' => 1, 'fills' => 1, 'errors' => 1], $result);
+        $run = JobRun::query()->sole();
+        $this->assertSame('failed', $run->status);
+        $this->assertSame(['Lệnh lỗi thử nghiệm'], $run->details['errors']);
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->from('/admin/settings')->post('/admin/prices/run')
+            ->assertSessionHas('warning')->assertSessionMissing('success');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'prices.run', 'result' => 'failed']);
+        $this->artisan('tradesim:prices')->assertFailed();
     }
 
     public function test_artisan_command_runs(): void

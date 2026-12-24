@@ -101,7 +101,7 @@
         <div class="card mb-3">
             <div class="card-body">
                 <h2 class="h6">Chốt phiên</h2>
-                <p class="small text-secondary">Hủy mọi lệnh LO còn mở và giải phóng tài sản đang giữ; lấy giá hiện tại làm giá tham chiếu, tính lại trần/sàn. Tự chạy lúc 14:45 các ngày làm việc.</p>
+                <p class="small text-secondary">Hủy mọi lệnh LO còn mở và giải phóng tài sản đang giữ. Lấy giá hiện tại làm giá tham chiếu, tính lại trần/sàn. Tự chạy khi kết thúc phiên cuối trong ngày ({{ \App\Models\MarketSetting::closeTime() ?? 'chưa có lịch' }}, T2–T6).</p>
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#close-session">Chốt phiên ngay</button>
                 <div class="modal fade" id="close-session" tabindex="-1" aria-labelledby="close-session-title" aria-hidden="true">
                     <div class="modal-dialog"><div class="modal-content">

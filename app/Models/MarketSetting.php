@@ -142,6 +142,19 @@ class MarketSetting extends Model
         return (int) static::value('initial_capital');
     }
 
+    public static function maxFillPerTick(): int
+    {
+        return max(100, intdiv((int) static::value('max_fill_per_tick'), 100) * 100);
+    }
+
+    /** Giờ kết thúc muộn nhất trong ngày, kể cả khi các khoảng nhập không theo thứ tự. */
+    public static function closeTime(): ?string
+    {
+        $ends = array_column(static::tradingSessions(), 1);
+
+        return $ends === [] ? null : max($ends);
+    }
+
     /** Chu kỳ cập nhật giá, tối thiểu 5 giây (mục 6.2: khi demo có thể giảm còn 5 giây). */
     public static function priceIntervalSeconds(): int
     {

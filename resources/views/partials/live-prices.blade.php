@@ -13,6 +13,7 @@
         const classes = ['px-ceil', 'px-up', 'px-ref', 'px-down', 'px-floor'];
         const fmt = (n) => Number(n).toLocaleString('vi-VN');
         const indicator = document.getElementById('live-indicator');
+        let requestId = 0;
 
         function apply(stock) {
             const arrow = stock.change > 0 ? '▲ ' : (stock.change < 0 ? '▼ ' : '');
@@ -37,14 +38,17 @@
                     el.classList.add(stock.price_class);
                 }
             });
+            document.dispatchEvent(new CustomEvent('ts:quote', { detail: stock }));
         }
 
         async function poll() {
             if (document.hidden) return;
+            const id = ++requestId;
             try {
                 const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
                 if (! res.ok) throw new Error(res.status);
                 const data = await res.json();
+                if (id !== requestId) return;
                 data.stocks.forEach(apply);
                 const updated = document.getElementById('market-updated');
                 if (updated && data.updated_at_text) updated.textContent = data.updated_at_text;
@@ -55,7 +59,7 @@
                 }
                 if (indicator) indicator.textContent = 'Tự cập nhật mỗi ' + Math.round(interval / 1000) + ' giây';
             } catch (e) {
-                if (indicator) indicator.textContent = 'Mất kết nối cập nhật giá, đang thử lại…';
+                if (id === requestId && indicator) indicator.textContent = 'Mất kết nối cập nhật giá, đang thử lại…';
             }
         }
 

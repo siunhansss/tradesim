@@ -105,12 +105,15 @@
         const wrap = btn.closest('.ts-stepper');
         const input = wrap?.querySelector('input');
         if (!input || input.disabled) return;
+        const direction = Number(btn.dataset.stepDir);
+        const current = Number(input.value || 0);
+        // Tại ranh giới 10.000 và 50.000, bước giảm thuộc vùng giá ngay bên dưới.
         const step = Number(typeof input.dataset.stepFn === 'string' && window[input.dataset.stepFn]
-            ? window[input.dataset.stepFn](Number(input.value || 0))
+            ? window[input.dataset.stepFn](direction < 0 ? current - 1 : current)
             : input.step || 1);
         const min = input.min !== '' ? Number(input.min) : -Infinity;
         const max = input.max !== '' ? Number(input.max) : Infinity;
-        let value = Number(input.value || 0) + Number(btn.dataset.stepDir) * step;
+        let value = current + direction * step;
         value = Math.min(max, Math.max(min, Math.round(value / step) * step));
         input.value = value;
         input.dispatchEvent(new Event('input', { bubbles: true }));

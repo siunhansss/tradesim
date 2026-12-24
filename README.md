@@ -88,7 +88,7 @@ Giá chỉ thay đổi khi Price Engine chạy. Mở thêm một cửa sổ term
 ```bash
 php artisan schedule:work                         # giá theo chu kỳ cấu hình (mặc định 30 giây), khớp LO,
                                                   # hàng đợi (cảnh báo, thông báo, email) mỗi phút,
-                                                  # chốt phiên 14:45, ảnh chụp theo giờ cấu hình (15:05), đối soát 15:10
+                                                  # chốt khi hết phiên cuối (mặc định 14:45), ảnh chụp theo giờ cấu hình (15:05), đối soát 15:10
 # hoặc chạy tay khi demo:
 php artisan tradesim:prices --times=10 --sleep=3
 ```
@@ -96,6 +96,10 @@ php artisan tradesim:prices --times=10 --sleep=3
 Phiên mô phỏng mặc định mở theo lịch **09:00–11:30 và 13:00–14:45, thứ Hai đến thứ Sáu** (giờ Việt Nam, mục 6.2 của đặc tả); ngoài phiên lệnh mới bị từ chối và giá không đổi. Khi demo ngoài giờ, Admin vào **Quản trị → Cấu hình thị trường** chọn *Mở thủ công (demo)* và có thể giảm chu kỳ cập nhật giá còn 5 giây. Admin cũng có nút **Chạy cập nhật giá** và **Chốt phiên**. Quy tắc giá và khớp lệnh: `docs/design/matching-rules.md`.
 
 Bảng giá và trang chi tiết mã tự cập nhật giá mới theo chu kỳ trên mà không cần tải lại trang (phương án dự phòng của Reverb theo mục 10.4 của đặc tả).
+
+Giá MP và nút **Giá hiện tại** trên phiếu đặt lệnh cập nhật theo bảng giá. Giá LO đã nhập được giữ nguyên. Mỗi lần cập nhật gửi giá và thời điểm tương ứng đến hàng đợi để kiểm tra cảnh báo, kể cả khi giá đã thay đổi lúc worker xử lý.
+
+ROI tháng = (tài sản cuối kỳ − tài sản đầu kỳ − thay đổi vốn đầu tư ròng) / tài sản đầu kỳ × 100%. Báo cáo và CSV dùng cùng hai mốc chụp danh mục. Nếu thiếu mốc cuối kỳ hoặc tài sản đầu kỳ bằng 0, ROI để trống.
 
 ### Biến môi trường riêng của TradeSim
 
@@ -139,7 +143,9 @@ php artisan tradesim:seed-load --users=50 --orders=5000   # dữ liệu tải m�
 php artisan tradesim:concurrency-test      # chỉ trên MySQL: 20 lệnh song song, kiểm tra số dư không âm và đối soát (mục 8.4)
 ```
 
-CI trên GitHub Actions chạy cùng các bước này với MySQL 8.4 cho mỗi pull request, kèm đo độ bao phủ (`app/Services` ≥ 70%), kiểm tra lỗ hổng thư viện và dữ liệu tải 5.000 lệnh. Chi tiết và đối chiếu tiêu chí nghiệm thu: [docs/testing.md](docs/testing.md).
+Kiểm thử riêng JavaScript của phiếu lệnh với Node.js 22 trở lên bằng `node --test tests/Js/order-ticket.test.mjs`. Không cần cài gói npm.
+
+CI trên GitHub Actions kiểm thử PHP với MySQL 8.4 cho mỗi pull request, kèm đo độ bao phủ (`app/Services` ≥ 70%), kiểm tra thư viện và dữ liệu tải 1.000 lệnh. Chi tiết và đối chiếu tiêu chí nghiệm thu: [docs/testing.md](docs/testing.md).
 
 ## CI/CD và phân quyền
 

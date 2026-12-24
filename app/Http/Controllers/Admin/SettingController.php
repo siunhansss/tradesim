@@ -72,12 +72,12 @@ class SettingController extends Controller
             match ($result['status']) {
                 'ok' => "Đã cập nhật giá {$result['updated']} mã, {$result['fills']} lần khớp lệnh LO.",
                 'skipped' => 'Phiên mô phỏng đang đóng nên không cập nhật giá. Hãy mở phiên trước.',
-                default => 'Cập nhật giá gặp lỗi. Xem chi tiết trong bảng tác vụ nền bên dưới.',
+                default => "Tác vụ gặp {$result['errors']} lỗi. Đã cập nhật {$result['updated']} mã, khớp {$result['fills']} lần. Xem chi tiết bên dưới.",
             },
         );
     }
 
-    /** Chốt phiên thủ công khi demo, thay cho lịch 14:45 (issue #12). */
+    /** Chốt phiên thủ công khi demo, thay cho lịch tự động (issue #12). */
     public function closeSession(Request $request, SessionCloser $closer): RedirectResponse
     {
         $result = $closer->close('admin:'.$request->user()->email);

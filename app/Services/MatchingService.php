@@ -26,25 +26,31 @@ class MatchingService
         private WalletService $wallets,
     ) {}
 
-    public function fill(Order $order, int $quantity, int $price, Wallet $wallet, ?Holding $holding, Stock $stock): Trade
+    /** Trả về null khi lệnh cần chờ thêm tiền sau khi cấu hình phí thay đổi. */
+    public function fill(Order $order, int $quantity, int $price, Wallet $wallet, ?Holding $holding, Stock $stock): ?Trade
     {
         if (! $order->isOpen() || $quantity <= 0 || $quantity > $order->remainingQuantity()) {
             throw new LogicException("Không thể khớp {$quantity} cp cho lệnh #{$order->id}.");
         }
 
-        $isLast = $quantity === $order->remainingQuantity();
-
         if ($order->side === OrderSide::Buy) {
             $result = $this->calc->buy($quantity, $price);
 
-            // Trả lại phần tiền đã giữ tương ứng phần khớp; lần khớp cuối trả toàn bộ phần còn lại.
-            $basis = $order->limit_price ?? $price;
-            $release = $isLast
-                ? $order->reserved_amount
-                : min($order->reserved_amount, $this->calc->buyReservation($quantity, $basis));
-            $order->reserved_amount -= $release;
+            // Khi còn dư lệnh LO, khối lượng lần này chính là giới hạn mỗi lần khớp.
+            $remaining = $order->remainingQuantity() - $quantity;
+            $reserve = $this->calc->buyReservation($remaining, $order->limit_price ?? $price, $quantity);
+            $release = $order->reserved_amount - $reserve;
+            // Kiểm tra trước khi ghi sổ. Không dùng tiền đang giữ cho lệnh khác.
+            if ($result['cash'] > $wallet->available() + $release) {
+                return null;
+            }
+
+            $order->reserved_amount = $reserve;
             $wallet->reserved -= $release;
-            $this->wallets->record($wallet, LedgerType::Release, $release, $order, "Trả tiền giữ cho phần khớp của lệnh #{$order->id}");
+            if ($release !== 0) {
+                $type = $release > 0 ? LedgerType::Release : LedgerType::Hold;
+                $this->wallets->record($wallet, $type, $release, $order, "Cập nhật tiền giữ khi khớp lệnh #{$order->id}");
+            }
 
             $wallet->balance -= $result['value'];
             $this->wallets->record($wallet, LedgerType::Buy, -$result['value'], $order, "Mua {$quantity} {$stock->symbol} giá {$price}");

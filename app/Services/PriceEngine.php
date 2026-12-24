@@ -8,6 +8,7 @@ use App\Models\JobRun;
 use App\Models\MarketSession;
 use App\Models\MarketSetting;
 use App\Models\Stock;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -54,18 +55,20 @@ class PriceEngine
         }
 
         try {
-            $stockIds = $this->updatePrices();
-            $updated = count($stockIds);
+            $now = now();
+            $prices = $this->updatePrices($now);
+            $updated = count($prices);
             Cache::forever(self::LAST_TICK_KEY, now()->getTimestamp());
             // Lịch sử phiên: mở phiên của ngày nếu chưa mở, đếm số lần cập nhật giá.
             MarketSession::recordTick();
             $match = $this->matcher->run();
-            // Sự kiện PricesUpdated: listener đưa job kiểm tra cảnh báo giá vào Queue (quy trình 5.7).
-            PricesUpdated::dispatch($stockIds);
+            // Giá và thời điểm của chính lần cập nhật này, độc lập với các lần khớp LO.
+            PricesUpdated::dispatch(array_keys($prices), $prices, $now->toDateTimeString());
 
-            $result = ['status' => 'ok', 'updated' => $updated, 'fills' => $match['fills'], 'errors' => count($match['errors'])];
+            $status = $match['errors'] === [] ? 'ok' : 'failed';
+            $result = ['status' => $status, 'updated' => $updated, 'fills' => $match['fills'], 'errors' => count($match['errors'])];
             $run->update([
-                'status' => $match['errors'] ? 'failed' : 'ok',
+                'status' => $status,
                 'finished_at' => now(),
                 'details' => ['actor' => $actor, 'updated' => $updated, 'fills' => $match['fills'], 'errors' => $match['errors']],
             ]);
@@ -91,14 +94,13 @@ class PriceEngine
         return now()->getTimestamp() - $last >= MarketSetting::priceIntervalSeconds() - 1;
     }
 
-    /** @return list<int> id các mã vừa đổi giá */
-    private function updatePrices(): array
+    /** @return array<int, int> Giá mới theo ID cổ phiếu. */
+    private function updatePrices(Carbon $now): array
     {
         $volatility = (float) MarketSetting::value('price_volatility');
-        $now = now();
-        $ids = [];
 
-        DB::transaction(function () use ($volatility, $now, &$ids) {
+        return DB::transaction(function () use ($volatility, $now) {
+            $prices = [];
             $stocks = Stock::query()->where('status', StockStatus::Active->value)->lockForUpdate()->get();
 
             foreach ($stocks as $stock) {
@@ -117,11 +119,11 @@ class PriceEngine
                     'source' => self::SOURCE,
                     'recorded_at' => $now,
                 ]);
-                $ids[] = $stock->id;
+                $prices[$stock->id] = $price;
             }
-        });
 
-        return $ids;
+            return $prices;
+        });
     }
 
     public function nextPrice(Stock $stock, float $volatility): int

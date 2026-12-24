@@ -6,6 +6,7 @@ use App\Models\PortfolioSnapshot;
 use App\Models\Stock;
 use App\Models\User;
 use App\Services\PortfolioSnapshotter;
+use App\Services\ReportService;
 use App\Services\WalletService;
 use Database\Seeders\MarketSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,6 +102,30 @@ class FinanceReportTest extends TestCase
         $this->assertStringContainsString('"Lãi/lỗ đã thực hiện (đ)",695125', $content);
         $this->assertStringContainsString('"Tổng giá trị mua (đ)",53000000', $content);
         $this->assertSame(16, substr_count(trim($content), "\n") + 1);    // 11 dòng tổng hợp + 1 dòng trống + tiêu đề + 3 giao dịch
+    }
+
+    public function test_monthly_roi_excludes_adjustments_but_includes_investment_profit(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $wallet = $this->trader->wallet()->sole();
+        $snapshots = app(PortfolioSnapshotter::class);
+        $reports = app(ReportService::class);
+        $snapshots->snapshotUser($this->trader, '2026-10-30');
+        app(WalletService::class)->adjust($wallet, 10_000_000, 'Tăng vốn', $admin);
+        $snapshots->snapshotUser($this->trader, '2026-11-02');
+
+        $report = $reports->monthly($this->trader, '2026-11');
+        $this->assertSame(110_000_000, $report['closing']);
+        $this->assertEquals(0, $report['roi']);
+        $this->assertSame(['ROI trong kỳ (%)', 0.0], $reports->csvRows($report)[3]);
+
+        app(WalletService::class)->adjust($wallet, -15_000_000, 'Giảm vốn', $admin);
+        $this->trade('buy', 1000, 26_000);
+        $this->stock->update(['last_price' => 27_000]);
+        $snapshots->snapshotUser($this->trader, '2026-11-03');
+        $report = $reports->monthly($this->trader, '2026-11');
+        $this->assertEqualsWithDelta(0.961, $report['roi'], 0.000001);
+        $this->assertSame(['ROI trong kỳ (%)', 0.96], $reports->csvRows($report)[3]);
     }
 
     public function test_invalid_or_future_month_returns_404(): void

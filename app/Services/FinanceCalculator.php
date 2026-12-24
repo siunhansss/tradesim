@@ -68,10 +68,15 @@ class FinanceCalculator
         ];
     }
 
-    /** Tiền cần giữ cho lệnh mua: giá trị theo giá đặt cộng phí ước tính. */
-    public function buyReservation(int $quantity, int $price): int
+    /** Phí làm tròn lên từng lần khớp, kể cả lô cuối nhỏ hơn giới hạn. */
+    public function buyReservation(int $quantity, int $price, ?int $maxFill = null): int
     {
-        return $this->buy($quantity, $price)['cash'];
+        if ($maxFill === null || $quantity <= $maxFill) {
+            return $this->buy($quantity, $price)['cash'];
+        }
+
+        return intdiv($quantity, $maxFill) * $this->buy($maxFill, $price)['cash']
+            + $this->buy($quantity % $maxFill, $price)['cash'];
     }
 
     public function roi(int $totalAssets, int $netInvested): float
