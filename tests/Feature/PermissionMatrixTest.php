@@ -41,7 +41,7 @@ class PermissionMatrixTest extends TestCase
     {
         return array_map(fn ($u) => [$u], [
             '/portfolio', '/orders', '/trades', '/wallet', '/finance', '/finance/reports/2026-11',
-            '/watchlist', '/alerts', '/allocation-limits', '/api-tokens',
+            '/watchlist', '/alerts', '/allocation-limits', '/api-tokens', '/learn',
         ]);
     }
 
@@ -50,7 +50,7 @@ class PermissionMatrixTest extends TestCase
     {
         return array_map(fn ($u) => [$u], [
             '/admin', '/admin/stocks', '/admin/stocks/create', '/admin/users', '/admin/users/create',
-            '/admin/settings', '/admin/reconcile', '/admin/audit-logs',
+            '/admin/settings', '/admin/reconcile', '/admin/audit-logs', '/admin/lessons', '/admin/lessons/create',
         ]);
     }
 

@@ -9,6 +9,7 @@
     $menu = match (true) {
         auth()->user()->can('trade') => [
             ['label' => 'Tổng quan', 'icon' => 'bi-house-door', 'route' => 'dashboard', 'match' => 'dashboard'],
+            ['label' => 'Học tập', 'icon' => 'bi-mortarboard', 'route' => 'learn.index', 'match' => 'learn.*'],
             ['label' => 'Giao dịch', 'icon' => 'bi-bar-chart-line', 'children' => [
                 ['market.index', 'Bảng giá', 'market.*'],
                 ['orders.index', 'Sổ lệnh', ['orders.*', 'trades.*']],
@@ -34,6 +35,7 @@
             ['label' => 'Quản lý', 'icon' => 'bi-sliders', 'children' => [
                 ['admin.stocks.index', 'Mã cổ phiếu', 'admin.stocks.*'],
                 ['admin.users.index', 'Người dùng', 'admin.users.*'],
+                ['admin.lessons.index', 'Bài học và câu hỏi', 'admin.lessons.*'],
                 ['admin.settings.edit', 'Cấu hình thị trường', 'admin.settings.*'],
             ]],
             ['label' => 'Kiểm soát', 'icon' => 'bi-shield-check', 'children' => [

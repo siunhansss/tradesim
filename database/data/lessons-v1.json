@@ -1,0 +1,323 @@
+[
+  {
+    "title": "Cổ phiếu và tài sản ảo",
+    "objective": "Phân biệt tiền mặt, giá trị cổ phiếu và tổng tài sản trong TradeSim.",
+    "body": "Một cổ phiếu thể hiện một phần quyền sở hữu doanh nghiệp. Trong TradeSim, bạn dùng tiền ảo để tập tính giá trị phần mình nắm giữ. Mua cổ phiếu mô phỏng không đem lại quyền sở hữu doanh nghiệp thật.\n\nGiá trên bảng là giá của một cổ phiếu. Nhân giá đó với số lượng đang giữ để có giá trị thị trường của mã. Cộng giá trị của tất cả các mã với số dư ví để tính tổng tài sản. Tiền đã giữ cho lệnh chờ vẫn thuộc số dư ví, vì vậy chỉ tính một lần.",
+    "example": "Bạn có 10.000.000 đ và mua 100 cổ phiếu giá 20.000 đ. Tạm bỏ qua phí. Ví còn 8.000.000 đ, cổ phiếu trị giá 2.000.000 đ. Nếu giá tăng lên 21.000 đ, tổng tài sản thành 10.100.000 đ dù bạn chưa bán.",
+    "exercise": "Mở Danh mục và so sánh giá trị cổ phiếu với tổng tài sản. Nếu danh mục trống, hãy tính thử tổng tài sản trong ví dụ khi giá giảm còn 19.000 đ.",
+    "practice_route": "portfolio.index",
+    "quiz": [
+      {
+        "prompt": "Một cổ phiếu thật thể hiện điều gì?",
+        "choices": [
+          "Một khoản tiền gửi cố định",
+          "Một phần quyền sở hữu doanh nghiệp",
+          "Một khoản lãi được đảm bảo"
+        ],
+        "correct": 1,
+        "explanation": "Cổ phiếu đại diện cho phần sở hữu. Giá trị phần đó có thể tăng hoặc giảm."
+      },
+      {
+        "prompt": "Ở ví dụ trên, 100 cổ phiếu giá 21.000 đ trị giá bao nhiêu?",
+        "choices": [
+          "21.000 đ",
+          "2.000.000 đ",
+          "2.100.000 đ"
+        ],
+        "correct": 2,
+        "explanation": "Lấy 100 nhân 21.000 đ. Đây là giá trị riêng của cổ phiếu."
+      },
+      {
+        "prompt": "Nếu giá giảm còn 19.000 đ và ví còn 8.000.000 đ, tổng tài sản là bao nhiêu?",
+        "choices": [
+          "9.900.000 đ",
+          "8.000.000 đ",
+          "10.100.000 đ"
+        ],
+        "correct": 0,
+        "explanation": "Cộng 8.000.000 đ tiền mặt với 100 × 19.000 đ. Mức giảm so với vốn ban đầu là 100.000 đ."
+      }
+    ]
+  },
+  {
+    "title": "Đọc một dòng trên bảng giá",
+    "objective": "Tìm giá tham chiếu, giá hiện tại và tính phần trăm thay đổi của một mã.",
+    "body": "Trước tiên hãy tìm đúng mã và tên doanh nghiệp. Cột TC là giá tham chiếu, mốc để đo thay đổi trong phiên. Trần và Sàn là hai giới hạn giá của mã trong phiên mô phỏng. Cột Giá cho biết mức giá hiện tại.\n\nLấy giá hiện tại trừ giá tham chiếu, chia cho giá tham chiếu rồi nhân 100 để tính phần trăm thay đổi. Tổng KL là số cổ phiếu đã khớp trong phiên. Giá mô phỏng cập nhật theo chu kỳ, nên hãy kiểm tra thời điểm cập nhật trước khi đọc số liệu.",
+    "example": "Một mã có TC 20.000 đ, giá hiện tại 20.600 đ và Tổng KL 5.000. Giá tăng 600 đ, tức 600 ÷ 20.000 × 100 = 3%. Nếu bạn đã mua ở 21.000 đ, vị thế của bạn vẫn đang lỗ trước phí.",
+    "exercise": "Chọn một mã trên Bảng giá. Che cột +/− (%), tự tính mức thay đổi từ hai cột TC và Giá rồi đối chiếu với kết quả hiển thị.",
+    "practice_route": "market.index",
+    "quiz": [
+      {
+        "prompt": "Giá nào làm mốc cho cột thay đổi trong phiên?",
+        "choices": [
+          "Giá tham chiếu",
+          "Giá vốn của bạn",
+          "Giá trần"
+        ],
+        "correct": 0,
+        "explanation": "Mọi người cùng nhìn thấy mức thay đổi tính từ TC. Mỗi người có thể có giá vốn khác nhau."
+      },
+      {
+        "prompt": "TC là 20.000 đ, giá hiện tại 19.600 đ. Giá đã thay đổi thế nào?",
+        "choices": [
+          "Tăng 2%",
+          "Giảm 4%",
+          "Giảm 2%"
+        ],
+        "correct": 2,
+        "explanation": "Mức thay đổi là −400 ÷ 20.000 × 100 = −2%."
+      },
+      {
+        "prompt": "Giá hiện tại cao hơn TC nhưng thấp hơn giá bạn mua. Trước phí, vị thế ra sao?",
+        "choices": [
+          "Có lãi",
+          "Đang lỗ",
+          "Hòa vốn"
+        ],
+        "correct": 1,
+        "explanation": "Lãi lỗ của bạn phụ thuộc giá vốn. Mức tăng so với TC chỉ mô tả diễn biến trong phiên."
+      }
+    ]
+  },
+  {
+    "title": "Đọc biểu đồ nến",
+    "objective": "Xác định bốn mức giá của một cây nến và phân biệt thân nến với bóng nến.",
+    "body": "Mỗi cây nến tóm tắt một khoảng thời gian, chẳng hạn một ngày. Giá mở cửa là mức đầu kỳ và giá đóng cửa là mức cuối kỳ. Thân nến nối hai mức này. Hai đầu xa nhất của cả cây nến cho biết mức cao nhất và thấp nhất trong kỳ.\n\nKhi đóng cửa cao hơn mở cửa, đó là nến tăng. Khi đóng cửa thấp hơn mở cửa, đó là nến giảm. Bóng nến cho thấy giá đã đi xa thêm bao nhiêu ngoài phần thân. Một cây nến đơn lẻ không cho biết chắc giá kế tiếp.",
+    "example": "Một nến ngày mở ở 20.000 đ, lên cao nhất 21.500 đ, xuống thấp nhất 19.500 đ và đóng ở 21.000 đ. Thân nến dài 1.000 đ. Khoảng từ thấp nhất tới cao nhất là 2.000 đ.",
+    "show_candle": true,
+    "exercise": "Mở chi tiết một mã từ Bảng giá. Chọn một đoạn lịch sử giá, ghi lại điểm đầu, điểm cuối, mức cao nhất và thấp nhất quan sát được. Thử phác một cây nến cho đoạn đó.",
+    "practice_route": "market.index",
+    "quiz": [
+      {
+        "prompt": "Trong ví dụ, hai mức nào tạo thành thân nến?",
+        "choices": [
+          "19.500 đ và 21.500 đ",
+          "20.000 đ và 21.000 đ",
+          "20.000 đ và 21.500 đ"
+        ],
+        "correct": 1,
+        "explanation": "Hai đầu thân là giá mở và giá đóng. Các phần vươn ra ngoài là bóng nến."
+      },
+      {
+        "prompt": "Chênh lệch giữa giá cao nhất và thấp nhất trong ví dụ là bao nhiêu?",
+        "choices": [
+          "2.000 đ",
+          "1.500 đ",
+          "1.000 đ"
+        ],
+        "correct": 0,
+        "explanation": "Lấy 21.500 đ trừ 19.500 đ được 2.000 đ."
+      },
+      {
+        "prompt": "Một nến mở ở 22.000 đ, đóng ở 21.000 đ. Có thể kết luận điều gì?",
+        "choices": [
+          "Phiên sau chắc chắn giảm",
+          "Giá cao nhất là 22.000 đ",
+          "Đây là nến giảm"
+        ],
+        "correct": 2,
+        "explanation": "Giá đóng thấp hơn giá mở. Hai số này chưa cho biết đỉnh trong kỳ hoặc hướng đi tiếp theo."
+      }
+    ]
+  },
+  {
+    "title": "Chọn lệnh MP hay LO trong TradeSim",
+    "objective": "Biết khi nào lệnh được khớp ngay, chờ giá hoặc chỉ khớp một phần.",
+    "body": "Trong phiên mô phỏng, lệnh MP hợp lệ khớp toàn bộ theo giá hiện tại trên máy chủ. Lệnh LO cho phép đặt giới hạn. LO mua khớp khi giá hiện tại bằng hoặc thấp hơn mức đặt. LO bán khớp khi giá hiện tại bằng hoặc cao hơn mức đặt.\n\nTradeSim xét lệnh LO lúc đặt và khi cập nhật giá. Mỗi lần chỉ khớp tối đa khối lượng đã cấu hình. Phần còn lại tiếp tục chờ. Trên thị trường thật, giao dịch còn cần lệnh đối ứng phù hợp, nên giá chạm ngưỡng chưa đảm bảo bạn mua hoặc bán được hết.",
+    "example": "Giá hiện tại 27.000 đ. Bạn đặt LO mua 1.500 cổ phiếu giới hạn 26.500 đ. Khi giá về 26.400 đ, nếu giới hạn mỗi lần là 1.000 cổ phiếu thì lần đầu khớp 1.000 ở 26.400 đ. Còn 500 cổ phiếu chờ xét tiếp.",
+    "exercise": "Mở Sổ lệnh và phân biệt khối lượng đặt với khối lượng đã khớp. Nếu chưa có lệnh, dùng ví dụ trên để dự đoán điều gì xảy ra nếu giá tiếp theo là 26.600 đ.",
+    "practice_route": "orders.index",
+    "quiz": [
+      {
+        "prompt": "Khi giá là 27.000 đ, lệnh LO mua giới hạn 26.500 đ sẽ thế nào?",
+        "choices": [
+          "Khớp tại 27.000 đ",
+          "Khớp tại 26.500 đ",
+          "Chờ giá phù hợp"
+        ],
+        "correct": 2,
+        "explanation": "Giá hiện tại cao hơn giá mua tối đa 500 đ nên lệnh còn chờ."
+      },
+      {
+        "prompt": "Sau lần khớp đầu tiên trong ví dụ, bạn có thể hủy tối đa bao nhiêu cổ phiếu?",
+        "choices": [
+          "500",
+          "1.000",
+          "1.500"
+        ],
+        "correct": 0,
+        "explanation": "Chỉ 500 cổ phiếu chưa khớp có thể hủy. Phần đã khớp vẫn được ghi nhận."
+      },
+      {
+        "prompt": "LO bán giới hạn 26.500 đ có thể khớp ở mức giá nào trong TradeSim?",
+        "choices": [
+          "26.400 đ",
+          "26.600 đ",
+          "26.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "LO bán đặt mức tối thiểu. Giá 26.600 đ cao hơn giới hạn nên thỏa mãn điều kiện giá."
+      }
+    ]
+  },
+  {
+    "title": "Tính phí, thuế và lãi sau khi bán",
+    "objective": "Tính số tiền thực chi, thực nhận và lãi đã thực hiện từ một giao dịch mẫu.",
+    "body": "Trong TradeSim, khi mua bạn chi giá trị khớp cộng phí mua. Khi bán bạn nhận giá trị khớp trừ phí bán và thuế bán mô phỏng. Hệ thống làm tròn từng khoản phí và thuế lên đến đồng theo từng lần khớp.\n\nĐể tính lãi đã thực hiện, lấy tiền thực nhận trừ giá vốn phần đã bán. Giá vốn đã gồm phí mua. Bài này giả sử phí mỗi chiều 0,15% và thuế bán 0,1%. Admin có thể thay đổi các mức mô phỏng này.",
+    "example": "Mua 100 cổ phiếu giá 20.000 đ, bạn trả 2.000.000 đ cộng 3.000 đ phí. Bán hết ở 21.000 đ, bạn nhận 2.100.000 đ trừ 3.150 đ phí và 2.100 đ thuế. Lãi sau các khoản này là 2.094.750 − 2.003.000 = 91.750 đ.",
+    "exercise": "Mở Ví và dòng tiền. Tìm các dòng mua, bán, phí và thuế của một giao dịch. Nếu ví mới chỉ có vốn khởi tạo, hãy dùng số liệu trên để tính số dư cuối kỳ với vốn 10.000.000 đ.",
+    "practice_route": "wallet.index",
+    "quiz": [
+      {
+        "prompt": "Tổng số tiền cần cho lần mua trong ví dụ là bao nhiêu?",
+        "choices": [
+          "2.000.000 đ",
+          "2.003.000 đ",
+          "1.997.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "Phí mua bằng 2.000.000 × 0,15% = 3.000 đ và được cộng vào giá vốn."
+      },
+      {
+        "prompt": "Bạn nhận về bao nhiêu tiền khi bán hết theo ví dụ?",
+        "choices": [
+          "2.094.750 đ",
+          "2.100.000 đ",
+          "2.096.850 đ"
+        ],
+        "correct": 0,
+        "explanation": "Trừ cả phí bán 3.150 đ và thuế bán mô phỏng 2.100 đ khỏi giá trị bán."
+      },
+      {
+        "prompt": "Nếu bắt đầu với 10.000.000 đ và chỉ có hai lần khớp trên, số dư cuối là bao nhiêu?",
+        "choices": [
+          "10.100.000 đ",
+          "10.094.750 đ",
+          "10.091.750 đ"
+        ],
+        "correct": 2,
+        "explanation": "Số dư cuối bằng vốn đầu cộng lãi sau phí và thuế là 91.750 đ."
+      }
+    ]
+  },
+  {
+    "title": "Lập ngân sách trước khi đầu tư",
+    "objective": "Tách chi phí thiết yếu, quỹ dự phòng và số tiền còn lại để thực hành.",
+    "body": "Hãy bắt đầu bằng tổng thu nhập trong tháng rồi liệt kê các khoản phải trả. Tiếp theo, tách các khoản đã dành cho mục tiêu gần và quỹ dự phòng. Phần còn lại là giới hạn của bài tập phân bổ, bạn có thể giữ một phần bằng tiền mặt.\n\nTrong TradeSim, ví mô phỏng tài khoản đầu tư. Một phần số dư có thể đã được giữ cho lệnh mua chờ khớp. Để biết có thể đặt lệnh mới với bao nhiêu tiền, hãy xem số dư khả dụng. Một kế hoạch chi tiêu cá nhân vẫn cần được tính riêng.",
+    "example": "Thu nhập giả định 8 triệu đồng mỗi tháng. Bạn dành 5 triệu cho sinh hoạt, 1 triệu cho học phí và 1 triệu cho dự phòng. Kế hoạch còn 1 triệu linh hoạt. Nếu sinh hoạt tăng 400.000 đ, phần này giảm còn 600.000 đ.",
+    "exercise": "Ghi ra ngân sách một tháng giả định. Thử tăng một khoản chi và tính lại phần còn lại. Mở Ví và dòng tiền để so sánh số dư với số tiền có thể dùng ngay.",
+    "practice_route": "wallet.index",
+    "quiz": [
+      {
+        "prompt": "Trước khi chi phí tăng, kế hoạch còn bao nhiêu tiền linh hoạt?",
+        "choices": [
+          "1 triệu đồng",
+          "2 triệu đồng",
+          "3 triệu đồng"
+        ],
+        "correct": 0,
+        "explanation": "8 triệu trừ 5 triệu sinh hoạt, 1 triệu học phí và 1 triệu dự phòng còn 1 triệu."
+      },
+      {
+        "prompt": "Sinh hoạt tăng 400.000 đ, các khoản khác giữ nguyên. Còn bao nhiêu?",
+        "choices": [
+          "1.400.000 đ",
+          "400.000 đ",
+          "600.000 đ"
+        ],
+        "correct": 2,
+        "explanation": "Phần còn lại giảm đúng bằng phần chi phí phát sinh."
+      },
+      {
+        "prompt": "Ví có số dư 5 triệu, đang giữ 2 triệu cho lệnh chờ. Số dư khả dụng là bao nhiêu?",
+        "choices": [
+          "5 triệu đồng",
+          "3 triệu đồng",
+          "7 triệu đồng"
+        ],
+        "correct": 1,
+        "explanation": "Tiền đã dành cho lệnh chờ chưa thể dùng cho một lệnh mới."
+      }
+    ]
+  },
+  {
+    "title": "Phân bổ vốn và giới hạn tỷ trọng",
+    "objective": "Đo mức độ tập trung vào một mã và ước lượng tác động khi giá giảm.",
+    "body": "Tỷ trọng một mã trong tổng tài sản bằng giá trị thị trường của mã chia cho tổng tài sản rồi nhân 100. Mã chiếm tỷ trọng càng lớn, biến động của nó càng ảnh hưởng mạnh tới tài sản. Phân bổ vào nhiều tài sản có diễn biến khác nhau có thể giảm rủi ro tập trung, nhưng vẫn có thể thua lỗ.\n\nTradeSim cho phép đặt giới hạn chung và giới hạn riêng theo mã. Khi một lệnh mua dự kiến vượt ngưỡng, hệ thống yêu cầu xác nhận. Hãy đọc lại tác động dự kiến trước khi quyết định.",
+    "example": "Tổng tài sản 40 triệu đồng, trong đó mã A trị giá 12 triệu. Tỷ trọng A là 30%. Nếu A giảm 10% và các khoản khác đứng yên, tổng tài sản giảm 1,2 triệu, tương đương 3%.",
+    "exercise": "Mở Giới hạn tỷ trọng. Chọn một ngưỡng giả định và tính xem mã A trong ví dụ có vượt ngưỡng hay không. Bạn có thể hoàn thành bài mà không cần thay đổi cài đặt.",
+    "practice_route": "limits.index",
+    "quiz": [
+      {
+        "prompt": "Mã A trị giá 12 triệu trên tổng tài sản 40 triệu chiếm bao nhiêu?",
+        "choices": [
+          "12%",
+          "40%",
+          "30%"
+        ],
+        "correct": 2,
+        "explanation": "12 ÷ 40 × 100 = 30%."
+      },
+      {
+        "prompt": "Mã A giảm 10% và các khoản khác không đổi. Tổng tài sản giảm bao nhiêu phần trăm?",
+        "choices": [
+          "10%",
+          "3%",
+          "30%"
+        ],
+        "correct": 1,
+        "explanation": "Khoản giảm 1,2 triệu trên tổng 40 triệu tương đương 3%."
+      },
+      {
+        "prompt": "Bạn đặt giới hạn chung 25% và riêng mã A là 20%. TradeSim dùng ngưỡng nào cho A?",
+        "choices": [
+          "20%",
+          "25%",
+          "45%"
+        ],
+        "correct": 0,
+        "explanation": "Ngưỡng riêng của mã được ưu tiên khi đã thiết lập."
+      }
+    ]
+  },
+  {
+    "title": "Đánh giá rủi ro sau một kỳ đầu tư",
+    "objective": "So sánh tỷ suất sinh lời với mức sụt giảm lớn nhất trong cùng một kỳ.",
+    "body": "Khi vốn không đổi, tỷ suất sinh lời (ROI) bằng chênh lệch giữa tài sản cuối kỳ và vốn đầu kỳ chia cho vốn đầu kỳ rồi nhân 100. Hai danh mục có thể kết thúc với cùng số tiền nhưng trải qua mức giảm rất khác nhau.\n\nĐể đo mức sụt giảm tối đa (MDD), theo dõi đỉnh tài sản cao nhất đã có tới mỗi thời điểm. Tính tỷ lệ giảm từ đỉnh đó xuống từng giá trị tiếp theo rồi lấy mức giảm lớn nhất. Báo cáo dựa trên ảnh chụp cuối ngày có thể bỏ qua biến động trong ngày.",
+    "example": "Tổng tài sản cuối ngày lần lượt là 100, 120, 90 và 110 triệu đồng. Kết kỳ lãi 10% so với vốn 100 triệu. Từ đỉnh 120 xuống đáy sau đó là 90 triệu, mức sụt giảm là 30 ÷ 120 = 25%.",
+    "exercise": "Mở Tài chính và báo cáo. Tìm đỉnh và đáy sau đỉnh trên biểu đồ. Nếu chưa có đủ dữ liệu, hãy so sánh chuỗi trong ví dụ với chuỗi 100, 105, 108, 110 triệu đồng.",
+    "practice_route": "finance.index",
+    "quiz": [
+      {
+        "prompt": "Vốn 100 triệu, kết kỳ 110 triệu, không có dòng tiền ngoài. ROI là bao nhiêu?",
+        "choices": [
+          "25%",
+          "10%",
+          "20%"
+        ],
+        "correct": 1,
+        "explanation": "Khoản tăng 10 triệu bằng 10% vốn đầu kỳ."
+      },
+      {
+        "prompt": "Trong chuỗi 100, 120, 90, 110 triệu, MDD là bao nhiêu?",
+        "choices": [
+          "25%",
+          "30%",
+          "10%"
+        ],
+        "correct": 0,
+        "explanation": "Khoản giảm 30 triệu phải chia cho đỉnh trước đó là 120 triệu."
+      },
+      {
+        "prompt": "So với chuỗi trên, chuỗi 100, 105, 108, 110 triệu có gì khác?",
+        "choices": [
+          "Lãi cuối kỳ cao hơn",
+          "Cùng MDD vì kết thúc bằng nhau",
+          "Cùng ROI nhưng MDD thấp hơn"
+        ],
+        "correct": 2,
+        "explanation": "Cả hai kết thúc ở 110 triệu. Chuỗi thứ hai tăng qua mọi mốc nên mức giảm lớn nhất tại các mốc là 0%."
+      }
+    ]
+  }
+]

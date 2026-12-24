@@ -29,6 +29,9 @@
     @endphp
 
     <x-page-head :title="'Xin chào, '.$user->name" subtitle="Tình hình tài sản mô phỏng của bạn hôm nay." icon="bi-house-door">
+        @can('trade')
+            <a href="{{ route('learn.index') }}" class="btn btn-outline-primary"><i class="bi bi-mortarboard"></i> Học tập</a>
+        @endcan
         <a href="{{ route('market.index') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Đặt lệnh</a>
         <a href="{{ route('portfolio.index') }}" class="btn btn-outline-secondary"><i class="bi bi-pie-chart"></i> Danh mục</a>
     </x-page-head>

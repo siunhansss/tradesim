@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\InvestmentIdeaController;
+use App\Http\Controllers\LearningController;
 use App\Http\Controllers\MarketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
@@ -71,6 +72,13 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
+    Route::middleware('can:trade')->prefix('learn')->name('learn.')->group(function () {
+        Route::get('/', [LearningController::class, 'index'])->name('index');
+        Route::get('/{lesson}', [LearningController::class, 'show'])->name('show');
+        Route::post('/{lesson}/quiz', [LearningController::class, 'submit'])
+            ->middleware('throttle:20,1')->name('submit');
+    });
+
     // M04 – Đặt lệnh: chỉ Trader đang hoạt động, giới hạn 30 lệnh/phút (mục 8.2).
     Route::post('/orders', [OrderController::class, 'store'])
         ->middleware(['can:trade', 'throttle:orders'])->name('orders.store');
@@ -120,6 +128,7 @@ Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class])->group(fun
 Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class, 'role:admin', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::resource('stocks', Admin\StockController::class)->except('show');
+    Route::resource('lessons', Admin\LessonController::class)->except(['show', 'destroy']);
     Route::resource('users', Admin\UserController::class);
     // Bút toán ADJUST có lý do và audit log (quy trình 5.8).
     Route::post('/users/{user}/adjust', [Admin\UserController::class, 'adjust'])->name('users.adjust');
