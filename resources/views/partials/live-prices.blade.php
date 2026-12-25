@@ -9,7 +9,8 @@
         const symbols = @json(array_values($symbols));
         if (! symbols.length) return;
         const url = @json(route('market.live')) + '?symbols=' + encodeURIComponent(symbols.join(','));
-        const interval = {{ \App\Models\MarketSetting::priceIntervalSeconds() * 1000 }};
+        const chart = document.getElementById('priceChart');
+        let interval = {{ \App\Models\MarketSetting::priceIntervalSeconds() * 1000 }};
         const classes = ['px-ceil', 'px-up', 'px-ref', 'px-down', 'px-floor'];
         const fmt = (n) => Number(n).toLocaleString('vi-VN');
         const indicator = document.getElementById('live-indicator');
@@ -21,6 +22,10 @@
                 const field = el.dataset.field;
                 const text = {
                     last_price: fmt(stock.last_price),
+                    reference_price: fmt(stock.reference_price),
+                    ceiling_price: fmt(stock.ceiling_price),
+                    floor_price: fmt(stock.floor_price),
+                    tick_size: fmt(stock.tick_size),
                     ticker_price: fmt(stock.last_price),
                     change_text: stock.change_text,
                     ticker_percent: stock.percent_text !== undefined ? (arrow + stock.percent_text) : undefined,
@@ -45,10 +50,19 @@
             if (document.hidden) return;
             const id = ++requestId;
             try {
-                const res = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const endpoint = chart?.dataset.symbol === symbols[0] && symbols.length === 1
+                    ? url + '&chart_since=' + (chart.dataset.since || '0')
+                    : url;
+                const res = await fetch(endpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
                 if (! res.ok) throw new Error(res.status);
                 const data = await res.json();
                 if (id !== requestId) return;
+                const next = Number(data.interval_seconds) * 1000;
+                if (Number.isFinite(next) && next >= 5000 && next !== interval) {
+                    clearInterval(timer);
+                    interval = next;
+                    timer = setInterval(poll, interval);
+                }
                 data.stocks.forEach(apply);
                 const updated = document.getElementById('market-updated');
                 if (updated && data.updated_at_text) updated.textContent = data.updated_at_text;
@@ -57,13 +71,15 @@
                     status.innerHTML = '<span class="ts-pulse"></span>' + (data.open ? 'Phiên đang mở' : 'Phiên đã đóng');
                     status.className = 'ts-market-pill ' + (data.open ? 'open' : 'closed');
                 }
-                if (indicator) indicator.textContent = 'Tự cập nhật mỗi ' + Math.round(interval / 1000) + ' giây';
+                if (indicator) indicator.textContent = data.open === false
+                    ? 'Phiên đã đóng'
+                    : 'Tự cập nhật mỗi ' + Math.round(interval / 1000) + ' giây';
             } catch (e) {
                 if (id === requestId && indicator) indicator.textContent = 'Mất kết nối cập nhật giá, đang thử lại…';
             }
         }
 
-        setInterval(poll, interval);
+        let timer = setInterval(poll, interval);
         document.addEventListener('visibilitychange', () => { if (! document.hidden) poll(); });
     })();
 </script>

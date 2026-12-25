@@ -105,7 +105,11 @@ php artisan tradesim:prices --times=10 --sleep=3
 
 Phiên mô phỏng mặc định mở theo lịch **09:00–11:30 và 13:00–14:45, thứ Hai đến thứ Sáu** (giờ Việt Nam, mục 6.2 của đặc tả); ngoài phiên lệnh mới bị từ chối và giá không đổi. Khi demo ngoài giờ, Admin vào **Quản trị → Cấu hình thị trường** chọn *Mở thủ công (demo)* và có thể giảm chu kỳ cập nhật giá còn 5 giây. Admin cũng có nút **Chạy cập nhật giá** và **Chốt phiên**. Quy tắc giá và khớp lệnh: `docs/design/matching-rules.md`.
 
-Bảng giá và trang chi tiết mã tự cập nhật giá mới theo chu kỳ trên mà không cần tải lại trang (phương án dự phòng của Reverb theo mục 10.4 của đặc tả).
+Trong **Bảng giá → chọn mã → Diễn biến giá**, bấm **Đường** hoặc **Nến Nhật**. Biểu đồ đường hiển thị tối đa 60 giá gần nhất. Nến gộp các mức giá đã ghi nhận trong từng khoảng theo giờ Việt Nam (1, 5, 15 phút, 1 giờ, 1 ngày hoặc 1 tuần từ thứ Hai). Chạm, rê chuột hoặc nhấn ← → để đọc giá mở, cao, thấp, đóng. Trình duyệt nhớ lựa chọn khi mở lại trang.
+
+Bảng giá, phiếu lệnh và hai biểu đồ dùng chung chu kỳ cập nhật của Admin. Trang đang mở nhận chu kỳ mới ở lần lấy giá thành công tiếp theo. Ví dụ với chu kỳ 5 giây, nến 1 phút cập nhật nhiều lần trước khi sang phút mới. Cần mở phiên và chạy bộ lập lịch để có giá mới.
+
+Hệ thống dùng tối đa 720 mẫu gần nhất để vẽ tối đa 60 nến. Khi trở lại tab, trang lấy bù dữ liệu trong giới hạn này. Khoảng trống không sinh nến. Dữ liệu mẫu chỉ có một giá mỗi ngày nên có thể chọn khung tuần để xem nhiều giá trong cùng một nến. Nếu cả cửa sổ dữ liệu nằm trong một nến chưa đủ lịch sử, biểu đồ có ghi chú.
 
 Giá MP và nút **Giá hiện tại** trên phiếu đặt lệnh cập nhật theo bảng giá. Giá LO đã nhập được giữ nguyên. Mỗi lần cập nhật gửi giá và thời điểm tương ứng đến hàng đợi để kiểm tra cảnh báo, kể cả khi giá đã thay đổi lúc worker xử lý.
 
@@ -153,7 +157,7 @@ php artisan tradesim:seed-load --users=50 --orders=5000   # dữ liệu tải m�
 php artisan tradesim:concurrency-test      # chỉ trên MySQL: 20 lệnh song song, kiểm tra số dư không âm và đối soát (mục 8.4)
 ```
 
-Kiểm thử riêng JavaScript của phiếu lệnh với Node.js 22 trở lên bằng `node --test tests/Js/order-ticket.test.mjs`. Không cần cài gói npm.
+Kiểm thử JavaScript của phiếu lệnh, cập nhật giá và biểu đồ với Node.js 22 trở lên bằng `node --test tests/Js/*.test.mjs`. Không cần cài gói npm.
 
 CI trên GitHub Actions kiểm thử PHP với MySQL 8.4 cho mỗi pull request, kèm đo độ bao phủ (`app/Services` ≥ 70%), kiểm tra thư viện và dữ liệu tải 1.000 lệnh. Chi tiết và đối chiếu tiêu chí nghiệm thu: [docs/testing.md](docs/testing.md).
 

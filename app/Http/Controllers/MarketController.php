@@ -17,6 +17,9 @@ class MarketController extends Controller
 {
     private const SORTS = ['symbol', 'last_price', 'change', 'volume'];
 
+    // Thêm một mốc để nhận biết khi phần đầu của cây nến nằm ngoài cửa sổ dữ liệu.
+    private const CHART_LIMIT = 720;
+
     public function index(Request $request): View
     {
         $filters = $request->validate([
@@ -74,7 +77,10 @@ class MarketController extends Controller
      */
     public function live(Request $request): JsonResponse
     {
-        $filters = $request->validate(['symbols' => ['nullable', 'string', 'max:1000']]);
+        $filters = $request->validate([
+            'symbols' => ['nullable', 'string', 'max:1000'],
+            'chart_since' => ['sometimes', 'integer', 'min:0', 'max:253402300799'],
+        ]);
         $symbols = collect(explode(',', strtoupper((string) ($filters['symbols'] ?? ''))))
             ->map(fn ($s) => trim($s))->filter()->take(100)->values();
 
@@ -83,14 +89,21 @@ class MarketController extends Controller
             ->when($symbols->isNotEmpty(), fn ($q) => $q->whereIn('symbol', $symbols))
             ->get();
         $lastUpdate = $stocks->max('last_price_at');
+        $withChart = isset($filters['chart_since']) && $symbols->count() === 1;
 
         return response()->json([
             'open' => $open,
+            'interval_seconds' => MarketSetting::priceIntervalSeconds(),
             'status' => MarketSetting::statusLabel(),
             'updated_at_text' => Format::datetime($lastUpdate),
             'stocks' => $stocks->map(fn (Stock $s) => [
                 'symbol' => $s->symbol,
                 'last_price' => $s->last_price,
+                'reference_price' => $s->reference_price,
+                'ceiling_price' => $s->ceiling_price,
+                'floor_price' => $s->floor_price,
+                'tick_size' => Stock::tickSize($s->last_price),
+                ...($withChart ? ['samples' => $this->samples($s, (int) $filters['chart_since'])] : []),
                 'change' => $s->change(),
                 'change_text' => Format::signed($s->change()).' ('.Format::percent($s->changePercent()).')',
                 'percent_text' => Format::weight(abs($s->changePercent())),
@@ -100,7 +113,22 @@ class MarketController extends Controller
                 'price_at_text' => Format::datetime($s->last_price_at),
                 'stale' => $s->isStale($open),
             ])->values()->all(),
-        ]);
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Trả cả giây cuối để lấy đủ những lần cập nhật trùng giây. Thứ tự id quyết định giá mở/đóng khi trùng giờ.
+     *
+     * @return list<array{int, int}>
+     */
+    private function samples(Stock $stock, int $since = 0): array
+    {
+        return $stock->prices()
+            ->when($since > 0, fn ($query) => $query->where('recorded_at', '>=', Carbon::createFromTimestampUTC($since)))
+            ->orderByDesc('recorded_at')->orderByDesc('id')
+            ->limit(self::CHART_LIMIT + 1)->get(['recorded_at', 'price'])
+            ->reverse()->map(fn ($point) => [$point->recorded_at->getTimestamp(), $point->price])
+            ->values()->all();
     }
 
     /** Danh sách mã đang hiển thị cho ô tìm nhanh ở thanh trên (cache 5 phút). */
@@ -116,8 +144,6 @@ class MarketController extends Controller
     {
         abort_if($stock->status === StockStatus::Hidden, 404);
 
-        $history = $stock->prices()->orderByDesc('recorded_at')->limit(60)->get()->reverse()->values();
-
         // Thông tin cho phiếu đặt lệnh của Trader.
         $user = $request->user();
         $canTrade = $user?->can('trade') ?? false;
@@ -131,8 +157,8 @@ class MarketController extends Controller
             'marketOpen' => MarketSetting::isMarketOpen(),
             'feeRate' => (float) MarketSetting::value('fee_rate'),
             'taxRate' => (float) MarketSetting::value('sell_tax_rate'),
-            'chartLabels' => $history->map(fn ($p) => Format::datetime($p->recorded_at, 'd/m H:i'))->all(),
-            'chartPrices' => $history->pluck('price')->all(),
+            'chartSamples' => $this->samples($stock),
+            'chartLimit' => self::CHART_LIMIT,
         ]);
     }
 }

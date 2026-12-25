@@ -49,11 +49,11 @@
                 </div>
 
                 <div class="row g-2 mt-3 text-center">
-                    @foreach ([['Trần', $stock->ceiling_price, 'px-ceil'], ['Tham chiếu', $stock->reference_price, 'px-ref'], ['Sàn', $stock->floor_price, 'px-floor'], ['Tổng KL', $stock->volume, '']] as [$label, $value, $cls])
+                    @foreach ([['Trần', 'ceiling_price', 'px-ceil'], ['Tham chiếu', 'reference_price', 'px-ref'], ['Sàn', 'floor_price', 'px-floor'], ['Tổng KL', 'volume', '']] as [$label, $field, $cls])
                         <div class="col-6 col-md-3">
                             <div class="ts-tile">
                                 <div class="small text-secondary">{{ $label }}</div>
-                                <div class="fw-bold num {{ $cls }}" @if ($label === 'Tổng KL') data-live="{{ $stock->symbol }}" data-field="volume" @endif>@money($value)</div>
+                                <div class="fw-bold num {{ $cls }}" data-live="{{ $stock->symbol }}" data-field="{{ $field }}">@money($stock->{$field})</div>
                             </div>
                         </div>
                     @endforeach
@@ -70,23 +70,7 @@
             </div>
         </div>
 
-        <div class="card mb-3">
-            <div class="card-header d-flex align-items-center justify-content-between">
-                <span><i class="bi bi-activity me-1 text-secondary"></i> Diễn biến giá</span>
-                <span class="small text-secondary fw-normal">{{ count($chartPrices) }} điểm gần nhất</span>
-            </div>
-            <div class="card-body">
-                <div style="height: 320px">
-                    <canvas id="priceChart" aria-label="Biểu đồ giá {{ $stock->symbol }}" role="img"></canvas>
-                </div>
-                <p class="small text-secondary mt-3 mb-0">
-                    <i class="bi bi-broadcast"></i> Nguồn: <strong data-live="{{ $stock->symbol }}" data-field="price_source">{{ $stock->price_source }}</strong> · Cập nhật: <span class="num" data-live="{{ $stock->symbol }}" data-field="price_at_text">@datetime($stock->last_price_at)</span> · Bước giá <span class="num">@money(\App\Models\Stock::tickSize($stock->last_price))</span> đ
-                </p>
-                @if ($stock->isStale($marketOpen))
-                    <div class="alert alert-warning py-2 small mt-2 mb-0"><i class="bi bi-exclamation-triangle"></i> Giá của {{ $stock->symbol }} đã cũ (chưa cập nhật trong {{ \App\Models\Stock::STALE_MINUTES }} phút). Đây không phải giá thời gian thực.</div>
-                @endif
-            </div>
-        </div>
+        @include('market._price-chart')
     </div>
     <div class="col-lg-4">
         <div class="ts-sticky">
@@ -97,48 +81,3 @@
 @endsection
 
 @include('partials.live-prices', ['symbols' => [$stock->symbol]])
-
-@push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script>
-    (function () {
-        const labels = @json($chartLabels);
-        const prices = @json($chartPrices);
-        const reference = {{ $stock->reference_price }};
-        const canvas = document.getElementById('priceChart');
-        let chart;
-        function draw() {
-            window.tsChartDefaults();
-            const c = window.tsChartColors();
-            const grad = canvas.getContext('2d').createLinearGradient(0, 0, 0, 320);
-            grad.addColorStop(0, c.primary + '40');
-            grad.addColorStop(1, c.primary + '00');
-            chart?.destroy();
-            chart = new Chart(canvas, {
-                type: 'line',
-                data: {
-                    labels,
-                    datasets: [
-                        { label: 'Giá', data: prices, borderColor: c.primary, backgroundColor: grad, fill: true, tension: .25, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2 },
-                        { label: 'Tham chiếu', data: prices.map(() => reference), borderColor: c.ref, borderDash: [5, 5], pointRadius: 0, fill: false, borderWidth: 1.5 },
-                    ],
-                },
-                options: {
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
-                        tooltip: { callbacks: { label: (x) => ' ' + x.dataset.label + ': ' + x.parsed.y.toLocaleString('vi-VN') + ' đ' } },
-                    },
-                    scales: {
-                        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
-                        y: { ticks: { callback: (v) => v.toLocaleString('vi-VN') } },
-                    },
-                },
-            });
-        }
-        draw();
-        document.addEventListener('ts:theme', draw);
-    })();
-</script>
-@endpush

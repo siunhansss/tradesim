@@ -94,4 +94,47 @@ class MarketLiveTest extends TestCase
         MarketSetting::put('price_interval_seconds', '1');
         $this->assertSame(5, MarketSetting::priceIntervalSeconds());
     }
+
+    public function test_detail_has_both_charts_and_live_prices_include_the_admin_interval(): void
+    {
+        MarketSetting::put('price_interval_seconds', '5');
+        $stock = Stock::factory()->create(['symbol' => 'FPT']);
+        $at = now()->startOfMinute();
+        foreach ([30 => 101_000, 5 => 100_000, 10 => 99_000] as $offset => $price) {
+            $stock->prices()->create(['price' => $price, 'source' => 'test', 'recorded_at' => $at->copy()->addSeconds($offset)]);
+        }
+        $stock->prices()->create(['price' => 102_000, 'source' => 'test', 'recorded_at' => $at->copy()->addSeconds(30)]);
+        $start = $at->getTimestamp();
+        $samples = [[$start + 5, 100_000], [$start + 10, 99_000], [$start + 30, 101_000], [$start + 30, 102_000]];
+
+        $this->get('/market/FPT')->assertOk()->assertSee('Nến Nhật')->assertSee('Đường')
+            ->assertSee('price-chart.js')->assertViewHas('chartSamples', $samples);
+        $this->getJson('/market/live?symbols=FPT&chart_since=0')->assertOk()
+            ->assertJsonPath('interval_seconds', 5)->assertJsonPath('stocks.0.samples', $samples);
+
+        MarketSetting::put('price_interval_seconds', '45');
+        $this->getJson('/market/live?symbols=FPT&chart_since='.($start + 10))->assertOk()
+            ->assertJsonPath('interval_seconds', 45)
+            ->assertJsonPath('stocks.0.samples', array_slice($samples, 1))
+            ->assertJsonPath('stocks.0.reference_price', $stock->reference_price);
+    }
+
+    public function test_history_is_opt_in_for_one_visible_symbol_and_includes_only_persisted_prices(): void
+    {
+        Stock::factory()->create(['symbol' => 'HPG']);
+        Stock::factory()->hidden()->create(['symbol' => 'ZZZ']);
+        $this->getJson('/market/live?symbols=HPG')->assertOk()->assertJsonMissingPath('stocks.0.samples');
+        $this->getJson('/market/live?symbols=HPG,ZZZ&chart_since=0')->assertOk()
+            ->assertJsonCount(1, 'stocks')->assertJsonMissingPath('stocks.0.samples');
+        $this->getJson('/market/live?symbols=ZZZ&chart_since=0')->assertOk()->assertJsonCount(0, 'stocks');
+        $this->getJson('/market/live?symbols=HPG&chart_since=-1')->assertUnprocessable();
+        $this->getJson('/market/live?symbols=HPG&chart_since=0')->assertOk()->assertJsonCount(0, 'stocks.0.samples');
+
+        app(PriceEngine::class)->tick('test');
+        $this->getJson('/market/live?symbols=HPG&chart_since=0')->assertOk()->assertJsonCount(1, 'stocks.0.samples');
+        MarketSetting::put('market_mode', 'closed');
+        $this->getJson('/market/live?symbols=HPG&chart_since=0')->assertOk()
+            ->assertJsonPath('open', false)->assertJsonCount(1, 'stocks.0.samples');
+        $this->assertDatabaseCount('stock_prices', 1);
+    }
 }

@@ -1,0 +1,49 @@
+/* Biểu đồ chi tiết mã dùng chung bảng màu sáng/tối và quy ước giá của TradeSim. */
+.ts-price .ts-price-toolbar, .ts-price-tools, .ts-price-legend, .ts-price-readout {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+}
+.ts-price .ts-price-toolbar, .ts-price-tools { justify-content: space-between; }
+.ts-price-modes { display: inline-flex; padding: 3px; background: var(--ts-bg); border-radius: 8px; }
+.ts-price-modes button {
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .45rem .7rem;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ts-text-2);
+    font: inherit;
+}
+.ts-price-modes svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.ts-price-modes button:hover { color: var(--ts-primary); }
+.ts-price-modes button[aria-pressed="true"] { background: var(--ts-surface); color: var(--ts-primary); box-shadow: 0 1px 4px #0002; }
+.ts-price-tools { min-height: 34px; }
+.ts-price-tools label, .ts-price-legend, .ts-price-note { font-size: .8rem; color: var(--ts-muted); }
+.ts-price-tools select { background: var(--ts-surface); color: var(--ts-text); border: 1px solid var(--ts-border-strong); border-radius: 6px; margin-left: .3rem; padding: .35rem; }
+.ts-price-readout { min-height: 2.5rem; padding: .55rem 0; font-size: .82rem; color: var(--ts-muted); gap: .3rem .8rem; }
+.ts-price-readout span { white-space: nowrap; }
+.ts-price-readout strong { color: var(--ts-text); font-weight: 600; }
+.ts-price #priceChart {
+    display: block;
+    width: 100%;
+    height: clamp(240px, 38vh, 330px);
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: pan-y;
+    font: 11px var(--ts-font);
+    font-variant-numeric: tabular-nums;
+    color: var(--ts-muted);
+}
+.ts-price-note { margin: .5rem 0; padding: .5rem .7rem; border-radius: 6px; background: var(--ts-surface-2); }
+.ts-price-legend { margin-top: .6rem; }
+.ts-price-ref::before { content: ''; display: inline-block; width: 1.5rem; margin-right: .4rem; vertical-align: middle; border-top: 2px dashed var(--px-ref); }
+@media (max-width: 575px) {
+    .ts-price .ts-price-toolbar { gap: .5rem; }
+    .ts-price-modes button { padding: .45rem .5rem; }
+    .ts-price-readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ts-price-readout time { grid-column: 1 / -1; }
+}
