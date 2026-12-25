@@ -41,6 +41,7 @@ Trạng thái: **Có** = đã có trong mã. Người phụ trách theo mục 10
 | M10 | resource | `/admin/stocks` | admin.stocks.* | Admin\StockController (CRUD) | admin/stocks/* | auth, can:admin | TV4 | Có |
 | M10 | resource | `/admin/users` | admin.users.* | Admin\UserController (CRUD, khóa/mở, tìm kiếm, phân trang) | admin/users/* | auth, can:admin | TV4 | Có |
 | M10 | POST | `/admin/session/close` | admin.session.close | Admin\SettingController@closeSession | — | auth, can:admin | TV2 | Có |
+| M10 | GET | `/admin/settings/monitor` | admin.settings.monitor | Admin\SettingController@monitor (trạng thái, lịch sử phiên và tác vụ gần nhất) | JSON | auth, can:admin | TV4 | Có |
 | M10 | GET/PUT | `/admin/settings` | admin.settings.* | Admin\SettingController@edit/update | admin/settings/edit | auth, can:admin | TV4 | Có |
 | M10 | POST | `/admin/prices/run` | admin.prices.run | Admin\SettingController@runPrices | — | auth, can:admin | TV4 | Có |
 | M10 | GET | `/admin/audit-logs` | admin.audit.index | Admin\AuditLogController@index (lọc, phân trang) | admin/audit/index | auth, can:admin | TV4 | Có |
@@ -50,7 +51,7 @@ Trạng thái: **Có** = đã có trong mã. Người phụ trách theo mục 10
 
 | Lệnh | Việc | Lịch | Phụ trách | Trạng thái |
 |---|---|---|---|---|
-| `tradesim:prices` | Price Engine sinh giá mới, khớp lệnh LO (`LimitOrderMatcher`), phát `PricesUpdated` | Theo `price_interval_seconds` (mặc định 30 giây, tối thiểu 5) khi phiên mở | TV2 | Có |
+| `tradesim:prices --scheduled` | Price Engine sinh giá mới, khớp lệnh LO (`LimitOrderMatcher`), phát `PricesUpdated` | Theo `price_interval_seconds` (mặc định 30 giây, tối thiểu 5) khi phiên mở | TV2 | Có |
 | `tradesim:close-session` | Chốt giá đóng cửa, đặt giá tham chiếu mới, hủy lệnh LO còn treo | 14:45 thứ Hai–Sáu | TV2 | Có |
 | `tradesim:snapshot` | Chụp ảnh danh mục cuối ngày (chốt phiên cũng tự chụp); `--date=` chạy lại đúng ngày lỗi | Theo `snapshot_time` (mặc định 15:05) thứ Hai–Sáu | TV3 | Có |
 | `tradesim:reconcile` | Đối soát ví, sổ cái, lệnh, holdings, BR-15 | 15:10 thứ Hai–Sáu và chạy tay | TV1 | Có |

@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\MarketSetting;
-use App\Services\PriceEngine;
+use App\Services\PriceSchedule;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -13,10 +13,12 @@ use Illuminate\Support\Facades\Schedule;
 |   thứ Hai đến thứ Sáu, giờ Việt Nam.
 */
 
-Schedule::command('tradesim:prices')
+// Tên riêng để khóa 24 giờ còn sót từ phiên bản cũ không chặn lịch mới.
+Schedule::command('tradesim:prices --scheduled')
     ->everyFiveSeconds()
-    ->when(fn () => PriceEngine::isDue())
-    ->withoutOverlapping();
+    ->when(fn () => PriceSchedule::shouldRun())
+    ->createMutexNameUsing(PriceSchedule::MUTEX)
+    ->withoutOverlapping(PriceSchedule::LOCK_MINUTES);
 
 // Đọc cấu hình khi xét lịch để không truy vấn CSDL khi khởi động Artisan hay chạy migrate.
 Schedule::command('tradesim:close-session')

@@ -5,6 +5,22 @@
 @section('content')
 @include('admin._nav')
 
+<section class="card mb-3" id="price-monitor" data-url="{{ route('admin.settings.monitor') }}" aria-labelledby="monitor-title">
+    <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+        <h2 id="monitor-title" class="h6 mb-0 me-auto"><i class="bi bi-activity me-1"></i> Giám sát cập nhật giá</h2>
+        <span class="text-secondary small fw-normal">Làm mới mỗi 5 giây</span>
+        <button id="refresh-monitor" class="btn btn-sm btn-outline-secondary" type="button">
+            <i class="bi bi-arrow-clockwise"></i> Làm mới
+        </button>
+    </div>
+    <div class="card-body">
+        <div id="monitor-error" class="alert alert-warning py-2 small" role="alert" hidden></div>
+        <div id="price-status">
+            @include('admin.settings._price-status')
+        </div>
+    </div>
+</section>
+
 <div class="row g-3">
     <div class="col-lg-7">
         <div class="card">
@@ -14,7 +30,7 @@
                     @csrf
                     @method('PUT')
 
-                    <div class="alert alert-light border py-2 small mb-3">Hiện tại: <strong>{{ $statusLabel }}</strong></div>
+                    <div class="alert alert-light border py-2 small mb-3">Hiện tại: <strong id="market-mode-label">{{ $statusLabel }}</strong></div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-sm-6">
@@ -91,7 +107,7 @@
         <div class="card mb-3">
             <div class="card-body">
                 <h2 class="h6">Cập nhật giá ngay</h2>
-                <p class="small text-secondary">Chạy Price Engine một lần và khớp các lệnh LO thỏa điều kiện, không cần chờ lịch {{ $values['price_interval_seconds'] }} giây.</p>
+                <p class="small text-secondary">Chạy Price Engine một lần và khớp các lệnh LO thỏa điều kiện, không cần chờ lịch <span id="price-period">{{ $period }}</span> giây.</p>
                 <form method="POST" action="{{ route('admin.prices.run') }}">
                     @csrf
                     <button type="submit" class="btn btn-outline-primary">Chạy cập nhật giá</button>
@@ -121,56 +137,13 @@
                 </div>
             </div>
         </div>
-        <div class="card mb-3">
-            <div class="card-header bg-white fw-semibold">Lịch sử phiên</div>
-            <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>Ngày</th><th>Trạng thái</th><th>Mở – chốt</th><th class="text-end">Lần cập nhật giá</th></tr></thead>
-                    <tbody>
-                    @forelse ($sessions as $session)
-                        <tr>
-                            <td class="num small">{{ $session->trading_date->format('d/m/Y') }}@if ($session->is_manual) <span class="badge text-bg-secondary">thủ công</span>@endif</td>
-                            <td><span class="badge text-bg-{{ $session->status === 'open' ? 'success' : 'secondary' }}">{{ ['open' => 'Đang mở', 'closed' => 'Đã chốt'][$session->status] ?? 'Chưa mở' }}</span></td>
-                            <td class="num small">{{ $session->opened_at ? \App\Support\Format::datetime($session->opened_at, 'H:i') : '–' }} – {{ $session->closed_at ? \App\Support\Format::datetime($session->closed_at, 'H:i') : '…' }}</td>
-                            <td class="num small text-end">@money($session->price_ticks)</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4" class="text-center text-secondary py-3">Chưa có phiên nào được ghi nhận.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <div class="card">
-            <div class="card-header bg-white fw-semibold">Tác vụ nền gần nhất</div>
-            <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>Bắt đầu</th><th>Kết quả</th><th>Chi tiết</th></tr></thead>
-                    <tbody>
-                    @forelse ($jobs as $job)
-                        <tr>
-                            <td class="num small">@datetime($job->started_at)</td>
-                            <td><span class="badge text-bg-{{ ['ok' => 'success', 'skipped' => 'secondary', 'failed' => 'danger'][$job->status] ?? 'warning' }}">{{ $job->status }}</span></td>
-                            <td class="small">
-                                @if ($job->status === 'ok' && $job->job === 'tradesim:close-session')
-                                    Chốt phiên · hủy {{ $job->details['cancelled'] ?? 0 }} lệnh · {{ $job->details['stocks'] ?? 0 }} mã
-                                @elseif ($job->status === 'ok')
-                                    {{ $job->details['updated'] ?? 0 }} mã · {{ $job->details['fills'] ?? 0 }} lần khớp
-                                @elseif ($job->status === 'skipped')
-                                    {{ $job->details['reason'] ?? '' }}
-                                @else
-                                    {{ $job->error ?? implode('; ', $job->details['errors'] ?? []) }}
-                                @endif
-                                <span class="text-secondary">· {{ $job->details['actor'] ?? '' }}</span>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="3" class="text-center text-secondary py-3">Chưa có lần chạy nào.</td></tr>
-                    @endforelse
-                    </tbody>
-                </table>
-            </div>
+        <div id="market-history">
+            @include('admin.settings._history')
         </div>
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script defer src="{{ asset('js/price-monitor.js') }}?v={{ filemtime(public_path('js/price-monitor.js')) }}"></script>
+@endpush

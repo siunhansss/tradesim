@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSettingsRequest;
-use App\Models\JobRun;
-use App\Models\MarketSession;
 use App\Models\MarketSetting;
 use App\Services\AuditLogger;
 use App\Services\PriceEngine;
+use App\Services\PriceMonitor;
 use App\Services\SessionCloser;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,7 +19,7 @@ class SettingController extends Controller
 {
     public function __construct(private AuditLogger $audit) {}
 
-    public function edit(): View
+    public function edit(PriceMonitor $monitor): View
     {
         $percent = fn (string $key) => rtrim(rtrim(number_format((float) MarketSetting::value($key) * 100, 3, ',', ''), '0'), ',') ?: '0';
 
@@ -35,10 +35,21 @@ class SettingController extends Controller
                 'max_fill_per_tick' => (int) MarketSetting::value('max_fill_per_tick'),
                 'volatility_percent' => $percent('price_volatility'),
             ],
-            'statusLabel' => MarketSetting::statusLabel(),
-            'sessions' => MarketSession::query()->orderByDesc('trading_date')->limit(10)->get(),
-            'jobs' => JobRun::query()->latest('id')->limit(10)->get(),
+            ...$monitor->snapshot(),
         ]);
+    }
+
+    public function monitor(PriceMonitor $monitor): JsonResponse
+    {
+        $data = $monitor->snapshot();
+
+        return response()->json([
+            'state' => $data['state'],
+            'market' => $data['statusLabel'],
+            'period' => $data['period'],
+            'panel' => view('admin.settings._price-status', $data)->render(),
+            'history' => view('admin.settings._history', $data)->render(),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function update(UpdateSettingsRequest $request): RedirectResponse
@@ -71,6 +82,7 @@ class SettingController extends Controller
             $result['status'] === 'ok' ? 'success' : 'warning',
             match ($result['status']) {
                 'ok' => "Đã cập nhật giá {$result['updated']} mã, {$result['fills']} lần khớp lệnh LO.",
+                'busy' => 'Đang có một lượt cập nhật giá khác. Hãy chờ lượt đó hoàn tất.',
                 'skipped' => 'Phiên mô phỏng đang đóng nên không cập nhật giá. Hãy mở phiên trước.',
                 default => "Tác vụ gặp {$result['errors']} lỗi. Đã cập nhật {$result['updated']} mã, khớp {$result['fills']} lần. Xem chi tiết bên dưới.",
             },

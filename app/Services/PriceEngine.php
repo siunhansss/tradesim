@@ -8,11 +8,13 @@ use App\Models\JobRun;
 use App\Models\MarketSession;
 use App\Models\MarketSetting;
 use App\Models\Stock;
+use Illuminate\Cache\Lock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Random\Randomizer;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -41,6 +43,26 @@ class PriceEngine
      */
     public function tick(string $actor = 'scheduler'): array
     {
+        // Khóa theo chủ sở hữu dùng chung cho lịch, PowerShell và nút chạy ngay của Admin.
+        $lock = PriceSchedule::engineLock();
+        if (! $lock->get()) {
+            return ['status' => 'busy', 'updated' => 0, 'fills' => 0, 'errors' => 0];
+        }
+
+        try {
+            // Một tiến trình khác có thể vừa cập nhật sau khi lịch xét điều kiện.
+            if ($actor === 'scheduler' && ! self::isDue()) {
+                return ['status' => 'busy', 'updated' => 0, 'fills' => 0, 'errors' => 0];
+            }
+
+            return $this->runTick($actor, $lock);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function runTick(string $actor, Lock $lock): array
+    {
         $run = JobRun::query()->create([
             'job' => 'tradesim:prices',
             'status' => 'running',
@@ -56,12 +78,25 @@ class PriceEngine
 
         try {
             $now = now();
-            $prices = $this->updatePrices($now);
+            $renewAt = $now->getTimestamp() + PriceSchedule::RENEW_SECONDS;
+            $keepAlive = static function () use ($lock, &$renewAt): void {
+                $time = now()->getTimestamp();
+                if ($time < $renewAt) {
+                    return;
+                }
+
+                if (! $lock->refresh()) {
+                    throw new RuntimeException('Đã mất khóa cập nhật giá, dừng xử lý các lệnh còn lại.');
+                }
+                $renewAt = $time + PriceSchedule::RENEW_SECONDS;
+            };
+            $prices = $this->updatePrices($now, $keepAlive);
+            $keepAlive();
             $updated = count($prices);
             Cache::forever(self::LAST_TICK_KEY, now()->getTimestamp());
             // Lịch sử phiên: mở phiên của ngày nếu chưa mở, đếm số lần cập nhật giá.
             MarketSession::recordTick();
-            $match = $this->matcher->run();
+            $match = $this->matcher->run($keepAlive);
             // Giá và thời điểm của chính lần cập nhật này, độc lập với các lần khớp LO.
             PricesUpdated::dispatch(array_keys($prices), $prices, $now->toDateTimeString());
 
@@ -91,15 +126,17 @@ class PriceEngine
         $last = (int) Cache::get(self::LAST_TICK_KEY, 0);
 
         // Trừ 1 giây dung sai để lịch 5 giây không bị lỡ nhịp khi tác vụ chạy chậm.
-        return now()->getTimestamp() - $last >= MarketSetting::priceIntervalSeconds() - 1;
+        $elapsed = now()->getTimestamp() - $last;
+
+        return $elapsed < 0 || $elapsed >= MarketSetting::priceIntervalSeconds() - 1;
     }
 
     /** @return array<int, int> Giá mới theo ID cổ phiếu. */
-    private function updatePrices(Carbon $now): array
+    private function updatePrices(Carbon $now, callable $keepAlive): array
     {
         $volatility = (float) MarketSetting::value('price_volatility');
 
-        return DB::transaction(function () use ($volatility, $now) {
+        return DB::transaction(function () use ($volatility, $now, $keepAlive) {
             $prices = [];
             $stocks = Stock::query()->where('status', StockStatus::Active->value)->lockForUpdate()->get();
 
@@ -121,6 +158,9 @@ class PriceEngine
                 ]);
                 $prices[$stock->id] = $price;
             }
+
+            // Hủy transaction nếu đã mất khóa trong lúc ghi dữ liệu.
+            $keepAlive();
 
             return $prices;
         });
