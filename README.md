@@ -48,7 +48,7 @@ Nội dung nhập môn tham khảo [Investor.gov về cổ phiếu](https://www.
 ## Cài đặt
 
 ```bash
-git clone https://github.com/<to-chuc>/tradesim.git
+git clone https://github.com/siunhansss/tradesim.git
 cd tradesim
 composer install
 cp .env.example .env
