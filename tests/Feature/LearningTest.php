@@ -25,11 +25,13 @@ class LearningTest extends TestCase
         $this->lesson = Lesson::query()->orderBy('position')->firstOrFail();
     }
 
-    private function submission(): array
+    private function submission(?Lesson $lesson = null): array
     {
+        $lesson ??= $this->lesson;
+
         return [
-            'quiz_version' => $this->lesson->quiz_version,
-            'answers' => array_map('strval', array_column($this->lesson->quiz, 'correct')),
+            'quiz_version' => $lesson->quiz_version,
+            'answers' => array_map('strval', array_column($lesson->quiz, 'correct')),
         ];
     }
 
@@ -41,14 +43,19 @@ class LearningTest extends TestCase
     public function test_starter_course_is_ready_after_migration_and_all_lessons_can_be_completed(): void
     {
         $lessons = Lesson::query()->where('published', true)->orderBy('position')->get();
-        $this->assertCount(8, $lessons);
-        $this->actingAs($this->trader)->get('/learn')->assertOk()->assertSee('0/8 bài đã hoàn thành')
+        $this->assertCount(18, $lessons);
+        $this->assertCount(18, $lessons->pluck('title')->unique());
+        $this->actingAs($this->trader)->get('/learn')->assertOk()->assertSee('0/18 bài đã hoàn thành')
             ->assertSee('Bắt đầu học')->assertSeeInOrder($lessons->pluck('title')->all());
 
         foreach ($lessons as $lesson) {
             $this->assertArrayHasKey($lesson->practice_route, Lesson::PRACTICE_ROUTES);
             $this->assertTrue(Route::has($lesson->practice_route));
+            $this->assertNotEmpty($lesson->body);
+            $this->assertNotEmpty($lesson->example);
+            $this->assertNotEmpty($lesson->exercise);
             $this->assertCount(3, $lesson->quiz);
+            $this->assertCount(3, array_unique(array_column($lesson->quiz, 'prompt')));
             foreach ($lesson->quiz as $question) {
                 $this->assertCount(3, array_unique($question['choices']));
                 $this->assertContains($question['correct'], [0, 1, 2]);
@@ -57,13 +64,44 @@ class LearningTest extends TestCase
 
             $this->get("/learn/{$lesson->id}")->assertOk()->assertSee($lesson->objective)
                 ->assertSee($lesson->quiz[0]['prompt'])->assertDontSee($lesson->quiz[0]['explanation']);
-            $this->post("/learn/{$lesson->id}/quiz", [
-                'quiz_version' => $lesson->quiz_version,
-                'answers' => array_column($lesson->quiz, 'correct'),
-            ])->assertRedirect(route('learn.show', $lesson).'#quiz');
+            $this->post("/learn/{$lesson->id}/quiz", $this->submission($lesson))->assertRedirect(route('learn.show', $lesson).'#quiz');
         }
 
-        $this->get('/learn')->assertOk()->assertSee('8/8 bài đã hoàn thành')->assertSee('Ôn từ bài đầu');
+        $this->assertSame(18, LessonAttempt::query()->where('user_id', $this->trader->id)->where('score', 3)->count());
+        $this->get('/learn')->assertOk()->assertSee('18/18 bài đã hoàn thành')->assertSee('Ôn từ bài đầu');
+    }
+
+    public function test_upgrade_preserves_completed_lessons_and_admin_edits_and_resumes_at_lesson_nine(): void
+    {
+        // Mô phỏng tài khoản đã học xong 8 bài trên bản cũ.
+        Lesson::query()->where('position', '>', 80)->delete();
+        $this->lesson->update(['title' => 'Bài đầu do Admin chỉnh sửa']);
+        $this->actingAs($this->trader);
+        foreach (Lesson::all() as $lesson) {
+            $this->post(route('learn.submit', $lesson), $this->submission($lesson))->assertRedirect();
+        }
+        $this->get('/learn')->assertSee('8/8 bài đã hoàn thành');
+
+        $migration = require database_path('migrations/2026_12_25_000001_add_practical_lessons.php');
+        $migration->up();
+
+        $this->assertDatabaseCount('lessons', 18);
+        $this->assertDatabaseCount('lesson_attempts', 8);
+        $this->assertSame('Bài đầu do Admin chỉnh sửa', $this->lesson->fresh()->title);
+        $ninth = Lesson::query()->where('position', 90)->sole();
+        $this->get('/learn')->assertSee('8/18 bài đã hoàn thành')->assertSee('Tiếp tục học')
+            ->assertViewHas('next', fn (Lesson $next) => $next->is($ninth));
+
+        $this->post(route('learn.submit', $ninth), $this->submission($ninth))->assertRedirect();
+        $this->get('/learn')->assertSee('9/18 bài đã hoàn thành');
+
+        $ninth->update(['title' => 'Bài thực hành đã sửa', 'published' => false]);
+        $migration->down();
+        $migration->up();
+        $this->assertDatabaseCount('lessons', 18);
+        $this->assertDatabaseCount('lesson_attempts', 9);
+        $this->assertSame('Bài thực hành đã sửa', $ninth->fresh()->title);
+        $this->assertFalse($ninth->fresh()->published);
     }
 
     public function test_server_grades_only_the_signed_in_trader_and_keeps_best_score_on_retry(): void
@@ -85,11 +123,11 @@ class LearningTest extends TestCase
         $data['answers'][1] = ((int) $data['answers'][1] + 1) % 3;
         $this->post($url.'/quiz', $data)->assertRedirect();
         $this->get($url)->assertSee('Đúng 1/3 câu')->assertSee('Điểm cao nhất 2/3');
-        $this->get('/learn')->assertSee('1/8 bài đã hoàn thành')->assertSee('2 lượt làm');
+        $this->get('/learn')->assertSee('1/18 bài đã hoàn thành')->assertSee('2 lượt làm');
         $this->assertSame($balance, $this->trader->wallet()->value('balance'));
         $this->assertDatabaseCount('orders', 0);
 
-        $this->actingAs($other)->get('/learn')->assertSee('0/8 bài đã hoàn thành');
+        $this->actingAs($other)->get('/learn')->assertSee('0/18 bài đã hoàn thành');
         $this->get($url)->assertDontSee('Kết quả lần gần nhất')->assertDontSee($this->lesson->quiz[0]['explanation']);
     }
 
@@ -155,7 +193,7 @@ class LearningTest extends TestCase
             ->assertRedirect(route('admin.lessons.index'));
         $this->assertSame(2, $this->lesson->fresh()->quiz_version);
         $this->actingAs($this->trader)->post($url, $this->submission())->assertSessionHasErrors('quiz_version');
-        $this->get('/learn')->assertSee('0/8 bài đã hoàn thành');
+        $this->get('/learn')->assertSee('0/18 bài đã hoàn thành');
         $this->get(route('learn.show', $this->lesson))->assertSee($data['quiz'][0]['prompt'])->assertDontSee('Kết quả lần gần nhất');
         $this->assertSame(1, LessonAttempt::query()->count());
     }
@@ -172,7 +210,7 @@ class LearningTest extends TestCase
         $data = $this->content();
         $data['quiz'][1]['choices'] = ['Trùng', 'Trùng', 'Khác'];
         $this->post('/admin/lessons', $data)->assertSessionHasErrors('quiz.1.choices');
-        $this->assertDatabaseCount('lessons', 8);
+        $this->assertDatabaseCount('lessons', 18);
     }
 
     public function test_no_published_lesson_has_an_empty_state(): void
