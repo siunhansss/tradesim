@@ -31,7 +31,7 @@ class LimitOrderMatcher
     /**
      * @return array{fills: int, errors: list<string>}
      */
-    public function run(): array
+    public function run(?callable $keepAlive = null): array
     {
         $maxFill = MarketSetting::maxFillPerTick();
         $fills = 0;
@@ -50,6 +50,10 @@ class LimitOrderMatcher
             ->pluck('orders.id');
 
         foreach ($candidates as $orderId) {
+            // Gia hạn giữa các transaction. Mất khóa phải dừng cả lượt thay vì bỏ qua một lệnh.
+            if ($keepAlive !== null) {
+                $keepAlive();
+            }
             try {
                 $fills += DB::transaction(fn () => $this->matchOne($orderId, $maxFill)) ? 1 : 0;
             } catch (Throwable $e) {

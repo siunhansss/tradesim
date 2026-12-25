@@ -136,6 +136,7 @@ Route::middleware(['auth', EnsureEmailIsVerifiedWhenRequired::class, 'role:admin
     Route::post('/reconcile', [Admin\ReconcileController::class, 'store'])->name('reconcile.store');
     Route::get('/audit-logs', [Admin\AuditLogController::class, 'index'])->name('audit.index');
     Route::get('/settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
+    Route::get('/settings/monitor', [Admin\SettingController::class, 'monitor'])->name('settings.monitor');
     Route::put('/settings', [Admin\SettingController::class, 'update'])->name('settings.update');
     Route::post('/prices/run', [Admin\SettingController::class, 'runPrices'])->name('prices.run');
     Route::post('/session/close', [Admin\SettingController::class, 'closeSession'])->name('session.close');

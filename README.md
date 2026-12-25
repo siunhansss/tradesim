@@ -107,6 +107,16 @@ php artisan tradesim:prices --times=10 --sleep=3
 
 Phiên mô phỏng mặc định mở theo lịch **09:00–11:30 và 13:00–14:45, thứ Hai đến thứ Sáu** (giờ Việt Nam, mục 6.2 của đặc tả); ngoài phiên lệnh mới bị từ chối và giá không đổi. Khi demo ngoài giờ, Admin vào **Quản trị → Cấu hình thị trường** chọn *Mở thủ công (demo)* và có thể giảm chu kỳ cập nhật giá còn 5 giây. Admin cũng có nút **Chạy cập nhật giá** và **Chốt phiên**. Quy tắc giá và khớp lệnh: `docs/design/matching-rules.md`.
 
+#### Giám sát cập nhật giá
+
+Trong **Quản trị → Cấu hình thị trường**, kiểm tra tín hiệu của bộ lập lịch, khóa chống chạy trùng và thời gian cập nhật thành công. Trang làm mới riêng phần giám sát, lịch sử phiên và 10 tác vụ gần nhất mỗi 5 giây khi đang mở. Nhãn **Tự động** dành cho lịch mới, **Artisan** dành cho lệnh chạy tay và các lượt Artisan cũ. Cột tự động chỉ tính lượt thành công có ít nhất một mã được cập nhật.
+
+- Nếu chưa có tín hiệu, kiểm tra `php artisan schedule:work` và chờ qua đầu phút kế tiếp. Khi phiên mở, trang cảnh báo nếu mất tín hiệu quá 20 giây hoặc quá hạn cập nhật 20 giây. Chạy giá thủ công không thay thế tín hiệu của bộ lập lịch.
+- Khóa lịch giá tự hết hạn sau 60 giây. Lịch, Admin và lệnh chạy tay dùng chung một khóa xử lý 60 giây. Khi xử lý nhiều lệnh, hệ thống gia hạn khóa khi có tiến triển. Nếu tiến trình bị ngắt, lịch có thể chạy lại sau khi khóa hết hạn và tới chu kỳ tiếp theo. Không cần xóa khóa của các tác vụ khác.
+- Khi nâng cấp, dừng bộ lập lịch cũ, đợi lượt đang chạy hoàn tất rồi khởi động lại `php artisan schedule:work`. Ứng dụng web và bộ lập lịch cần dùng chung CSDL và cache (mặc định `CACHE_STORE=database`). Không cần migration mới cho phần giám sát.
+
+#### Biểu đồ giá
+
 Trong **Bảng giá → chọn mã → Diễn biến giá**, bấm **Đường** hoặc **Nến Nhật**. Biểu đồ đường hiển thị tối đa 60 giá gần nhất. Nến gộp các mức giá đã ghi nhận trong từng khoảng theo giờ Việt Nam (1, 5, 15 phút, 1 giờ, 1 ngày hoặc 1 tuần từ thứ Hai). Chạm, rê chuột hoặc nhấn ← → để đọc giá mở, cao, thấp, đóng. Trình duyệt nhớ lựa chọn khi mở lại trang.
 
 Bảng giá, phiếu lệnh và hai biểu đồ dùng chung chu kỳ cập nhật của Admin. Trang đang mở nhận chu kỳ mới ở lần lấy giá thành công tiếp theo. Ví dụ với chu kỳ 5 giây, nến 1 phút cập nhật nhiều lần trước khi sang phút mới. Cần mở phiên và chạy bộ lập lịch để có giá mới.
