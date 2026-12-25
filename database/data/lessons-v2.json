@@ -1,0 +1,402 @@
+[
+  {
+    "title": "Đổi khung nến khi giá cập nhật mỗi 5 giây",
+    "objective": "Phân biệt chu kỳ cập nhật giá với khung nến và đọc một cây nến đang hình thành.",
+    "body": "Trên trang chi tiết mã, biểu đồ Đường nối các mức giá theo thứ tự ghi nhận. Khi chọn Nến Nhật, bạn gom các mức giá đó theo từng khoảng thời gian. Admin đặt chu kỳ cập nhật giá, còn bạn chọn khoảng thời gian của mỗi nến.\n\nVới khung 1 phút, các giá từ 09:00:00 đến trước 09:01:00 thuộc cùng một nến. Giá đầu tiên là giá mở. Khi nến còn đang hình thành, giá đóng tạm thời là giá mới nhất. Giá cao nhất và thấp nhất cũng có thể thay đổi. Nếu trong cả phút chỉ có một giá, bốn mức bằng nhau và thân nến là một nét ngang.",
+    "example": "Dữ liệu bắt đầu lúc 09:00:45 với giá 20.000 đ. Sau đó cứ 5 giây, giá lần lượt là 20.150 đ, 19.950 đ và 20.100 đ. Nến 09:00 mở ở 20.000 đ, cao nhất 20.150 đ, thấp nhất 19.950 đ và đóng ở 19.950 đ. Mức 20.100 đ lúc 09:01:00 mở cây nến tiếp theo.",
+    "exercise": "Mở một mã trên Bảng giá. Chuyển từ Đường sang Nến Nhật, chọn 1 phút rồi 5 phút. Nếu thị trường đang đóng, dùng bốn mức giá trên để tìm giá mở và giá đóng tạm thời của nến 5 phút bắt đầu lúc 09:00.",
+    "practice_route": "market.index",
+    "quiz": [
+      {
+        "prompt": "Admin đặt chu kỳ 5 giây. Ba giá lúc 09:00:45, 09:00:50 và 09:00:55 tạo thành bao nhiêu nến 1 phút?",
+        "choices": [
+          "Một nến",
+          "Ba nến",
+          "Năm nến"
+        ],
+        "correct": 0,
+        "explanation": "Cả ba lần cập nhật đều nằm trong phút 09:00. Khung thời gian quyết định khi nào bắt đầu nến kế tiếp."
+      },
+      {
+        "prompt": "Trong ví dụ, mức giá nào mở nến 1 phút lúc 09:01?",
+        "choices": [
+          "19.950 đ",
+          "20.150 đ",
+          "20.100 đ"
+        ],
+        "correct": 2,
+        "explanation": "Mốc 09:01:00 thuộc phút mới. Giá 19.950 đ là lần ghi nhận cuối của phút trước."
+      },
+      {
+        "prompt": "Nếu chỉ có bốn giá trên, khi chuyển sang khung 5 phút thì giá mở và giá đóng tạm thời là bao nhiêu?",
+        "choices": [
+          "20.000 đ và 19.950 đ",
+          "20.000 đ và 20.100 đ",
+          "19.950 đ và 20.150 đ"
+        ],
+        "correct": 1,
+        "explanation": "Cả bốn mức thuộc khoảng từ 09:00 đến trước 09:05. Lấy mức đầu và mức cuối theo thời gian."
+      }
+    ]
+  },
+  {
+    "title": "Kiểm tra lô và bước giá của lệnh LO",
+    "objective": "Phát hiện lỗi khối lượng, bước giá và biên độ trước khi gửi lệnh giới hạn.",
+    "body": "Trong TradeSim, mỗi lô có 100 cổ phiếu. Khối lượng đặt phải là bội số của 100, từ 100 đến 1.000.000 cổ phiếu. Với lệnh giới hạn (LO), giá đặt phải nằm từ giá sàn đến giá trần và chia hết cho bước giá.\n\nHãy xét chính mức giá bạn định nhập. Dưới 10.000 đ, bước giá là 10 đ. Từ 10.000 đ đến dưới 50.000 đ, bước giá là 50 đ. Từ 50.000 đ trở lên, bước giá là 100 đ. Khi giá vượt qua một mốc, hãy kiểm tra lại bước giá ở vùng mới.",
+    "example": "Một mã có sàn 18.600 đ và trần 21.400 đ. Bạn dự định mua 250 cổ phiếu giá 20.030 đ. Khối lượng dư 50 cổ phiếu so với hai lô, còn giá dư 30 đ so với một bội số của 50. Đổi sang 200 cổ phiếu giá 20.050 đ thì cả ba điều kiện trên đều đạt.",
+    "exercise": "Mở chi tiết một mã, ghi ra giá sàn và giá trần. Tự viết trên giấy hai mức giá gần nhau trong biên độ, một mức đúng bước và một mức sai bước. Kiểm tra cả số lô, không cần gửi lệnh.",
+    "practice_route": "market.index",
+    "quiz": [
+      {
+        "prompt": "Với sàn 18.600 đ và trần 21.400 đ, lệnh nào thỏa cả ba điều kiện trong bài?",
+        "choices": [
+          "300 cổ phiếu giá 20.030 đ",
+          "200 cổ phiếu giá 20.050 đ",
+          "250 cổ phiếu giá 20.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "200 cổ phiếu là hai lô. Giá 20.050 đ nằm trong biên độ và chia hết cho 50."
+      },
+      {
+        "prompt": "Vì sao giá 21.450 đ vẫn bị từ chối trong ví dụ dù chia hết cho 50?",
+        "choices": [
+          "Giá cao hơn trần 50 đ",
+          "Giá thấp hơn sàn",
+          "Bước giá ở vùng này là 100 đ"
+        ],
+        "correct": 0,
+        "explanation": "Giá trần là 21.400 đ. Đúng bước giá vẫn phải đi kèm điều kiện về biên độ."
+      },
+      {
+        "prompt": "Một mã khác có biên độ từ 48.000 đ đến 52.000 đ. Mức hợp lệ nhỏ nhất cao hơn 50.000 đ là bao nhiêu?",
+        "choices": [
+          "50.010 đ",
+          "50.050 đ",
+          "50.100 đ"
+        ],
+        "correct": 2,
+        "explanation": "Từ 50.000 đ, mỗi bước là 100 đ. Cộng một bước được 50.100 đ."
+      }
+    ]
+  },
+  {
+    "title": "Khi nào cảnh báo giá được kích hoạt?",
+    "objective": "Chọn đúng chiều so sánh và phân biệt giá kích hoạt với giá đang hiển thị.",
+    "body": "Danh sách theo dõi giúp bạn tập hợp các mã muốn quan sát. Trong thẻ Cảnh báo giá, điều kiện ≥ có nghĩa là giá bằng hoặc cao hơn ngưỡng, còn ≤ là bằng hoặc thấp hơn ngưỡng. Giá có thể đi qua ngưỡng giữa hai lần cập nhật mà không bao giờ bằng đúng mức bạn nhập.\n\nTradeSim lưu giá và thời điểm thỏa điều kiện. Đến khi bạn mở thông báo, giá hiện tại có thể đã khác. Mỗi cảnh báo chỉ kích hoạt một lần. Bạn có thể bật lại để tiếp tục theo dõi. Nhận thông báo không làm thay đổi ví hay số cổ phiếu đang giữ.",
+    "example": "Bạn bật cảnh báo giá ≥ 25.000 đ. Các lần cập nhật tiếp theo là 24.950 đ, 25.050 đ rồi 24.900 đ. Cảnh báo được kích hoạt ở 25.050 đ. Nếu mở ứng dụng sau lần cập nhật thứ ba, bạn sẽ thấy giá hiện tại thấp hơn ngưỡng.",
+    "exercise": "Mở Danh sách theo dõi rồi chọn Cảnh báo giá. Giả sử bạn muốn biết khi giá xuống tới 24.900 đ hoặc thấp hơn. Chọn trên giấy điều kiện phù hợp và tìm lần đầu thỏa điều kiện trong ví dụ. Không cần tạo cảnh báo.",
+    "practice_route": "watchlist.index",
+    "quiz": [
+      {
+        "prompt": "Muốn được báo khi giá chạm 24.900 đ hoặc xuống thấp hơn, bạn chọn điều kiện nào?",
+        "choices": [
+          "Giá ≥ 24.900 đ",
+          "Giá < 24.900 đ",
+          "Giá ≤ 24.900 đ"
+        ],
+        "correct": 2,
+        "explanation": "Dấu ≤ tính cả trường hợp bằng 24.900 đ. Nếu chỉ dùng dấu < thì bỏ qua lần chạm đúng ngưỡng."
+      },
+      {
+        "prompt": "Với điều kiện ≥ 25.000 đ trong ví dụ, giá kích hoạt là bao nhiêu?",
+        "choices": [
+          "25.000 đ",
+          "25.050 đ",
+          "24.900 đ"
+        ],
+        "correct": 1,
+        "explanation": "Mức 25.050 đ là giá đầu tiên được ghi nhận thỏa điều kiện, dù giá sau đó giảm."
+      },
+      {
+        "prompt": "Sau khi cảnh báo đã kích hoạt, bạn muốn nhận thông báo lần nữa với cùng điều kiện. Bạn cần làm gì?",
+        "choices": [
+          "Bật lại cảnh báo",
+          "Chỉ tải lại bảng giá",
+          "Đặt lệnh mua ở ngưỡng đó"
+        ],
+        "correct": 0,
+        "explanation": "Cảnh báo chuyển sang trạng thái Đã kích hoạt. Bật lại để hệ thống tiếp tục kiểm tra mà không cần giao dịch."
+      }
+    ]
+  },
+  {
+    "title": "Tiền trong ví và tiền có thể dùng ngay",
+    "objective": "Tính số dư khả dụng khi một lệnh mua đang chờ, được hủy hoặc khớp ở giá thấp hơn.",
+    "body": "Khi bạn đặt mua LO, TradeSim dành sẵn tiền theo giá giới hạn và phí mua dự kiến. Phần tiền này vẫn nằm trong tổng số dư. Để biết còn bao nhiêu tiền cho lệnh khác, lấy tổng số dư trừ số tiền đang giữ.\n\nNếu hủy lệnh trước khi khớp, toàn bộ tiền giữ cho lệnh đó trở lại phần khả dụng. Nếu lệnh khớp hết, ví chỉ chi theo giá khớp và phí thực tế. Trên sổ dòng tiền, hãy tách các dòng giữ hoặc giải phóng tiền khỏi các khoản tiền thực sự vào và ra.",
+    "example": "Ví có 5.000.000 đ. Lệnh duy nhất đang chờ mua 100 cổ phiếu giá giới hạn 20.000 đ, phí giả định 0,15%. Hệ thống giữ 2.003.000 đ nên còn 2.997.000 đ khả dụng. Nếu khớp hết ở 19.900 đ, tổng chi là 1.990.000 + 2.985 = 1.992.985 đ. Sau khi khớp, số dư khả dụng là 3.007.015 đ.",
+    "exercise": "Mở Ví và dòng tiền. Cộng hai ô Đang giữ cho lệnh chờ và Số dư khả dụng, rồi so với Tổng số dư hiện tại. Nếu chưa có lệnh, dùng ví dụ trên để so sánh trường hợp hủy trước khi khớp với trường hợp mua được ở 19.900 đ.",
+    "practice_route": "wallet.index",
+    "quiz": [
+      {
+        "prompt": "Khi lệnh trong ví dụ còn chờ và chưa khớp, tổng số dư ví là bao nhiêu?",
+        "choices": [
+          "2.997.000 đ",
+          "5.000.000 đ",
+          "2.003.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "Tổng số dư gồm cả 2.997.000 đ khả dụng và 2.003.000 đ đang giữ."
+      },
+      {
+        "prompt": "Nếu hủy toàn bộ lệnh trước khi khớp, số tiền khả dụng tăng thêm bao nhiêu?",
+        "choices": [
+          "2.000.000 đ",
+          "2.003.000 đ",
+          "5.000.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "Lệnh chưa khớp nên cả phần tiền mua lẫn phí dự kiến đều được giải phóng. Tổng số dư giữ nguyên."
+      },
+      {
+        "prompt": "Nếu khớp hết ở 19.900 đ, phần tiền giữ ban đầu còn dư bao nhiêu sau khi trả cả phí?",
+        "choices": [
+          "10.015 đ",
+          "10.000 đ",
+          "2.985 đ"
+        ],
+        "correct": 0,
+        "explanation": "Lấy 2.003.000 − 1.992.985 = 10.015 đ. Giá mua thấp hơn giúp giảm cả tiền mua và 15 đ phí."
+      }
+    ]
+  },
+  {
+    "title": "Một lệnh, nhiều lần khớp",
+    "objective": "Đọc phần còn chờ, tính giá khớp trung bình và xác định phần có thể hủy trong Sổ lệnh.",
+    "body": "Một lệnh LO có thể tạo ra nhiều giao dịch. Sau mỗi lần khớp, lấy khối lượng đặt trừ tổng khối lượng đã khớp để biết còn bao nhiêu cổ phiếu đang chờ. Nếu hủy lúc này, các giao dịch đã khớp vẫn được giữ lại.\n\nĐể tính Giá khớp TB, nhân giá với số cổ phiếu ở từng lần khớp, cộng các giá trị rồi chia cho tổng số cổ phiếu đã khớp. Mức giá của lần khớp nhiều cổ phiếu hơn ảnh hưởng mạnh hơn đến kết quả. Cột này chưa cộng phí mua.",
+    "example": "Một lệnh LO mua 1.500 cổ phiếu giá giới hạn 20.000 đ. Giả sử mỗi lần được khớp tối đa 1.000 cổ phiếu. Lần đầu khớp 1.000 ở 19.950 đ. Lần sau khớp 500 ở 19.800 đ. Tổng giá trị là 19.950.000 + 9.900.000 = 29.850.000 đ. Giá khớp trung bình là 19.900 đ.",
+    "exercise": "Mở Sổ lệnh, chọn Đang mở và so sánh khối lượng đặt với phần đã khớp. Nếu danh sách trống, hãy dừng ví dụ sau lần khớp đầu. Ghi lại số cổ phiếu đã mua và số có thể hủy, không cần thao tác hủy.",
+    "practice_route": "orders.index",
+    "quiz": [
+      {
+        "prompt": "Sau lần khớp đầu tiên trong ví dụ, khối lượng còn chờ là bao nhiêu?",
+        "choices": [
+          "1.000 cổ phiếu",
+          "1.500 cổ phiếu",
+          "500 cổ phiếu"
+        ],
+        "correct": 2,
+        "explanation": "Lấy 1.500 đã đặt trừ 1.000 đã khớp, còn 500 cổ phiếu."
+      },
+      {
+        "prompt": "Nếu hủy ngay sau lần khớp đầu tiên, kết quả của lệnh là gì?",
+        "choices": [
+          "Đã mua 1.000 và hủy 500 còn lại",
+          "Hủy cả 1.500 cổ phiếu",
+          "Đã mua 500 và hủy 1.000 cổ phiếu"
+        ],
+        "correct": 0,
+        "explanation": "Chỉ 500 cổ phiếu chưa khớp còn có thể hủy. Giao dịch mua 1.000 cổ phiếu đã được ghi nhận."
+      },
+      {
+        "prompt": "Nếu cả hai lần đều khớp, vì sao giá trung bình cao hơn 19.875 đ?",
+        "choices": [
+          "Vì hệ thống cộng phí vào giá khớp",
+          "Vì hệ thống lấy giá giới hạn thay cho giá khớp",
+          "Vì khối lượng ở mức 19.950 đ gấp đôi khối lượng ở mức 19.800 đ"
+        ],
+        "correct": 2,
+        "explanation": "Mức 19.875 đ là trung bình cộng của hai giá. Tính theo số cổ phiếu cho kết quả 29.850.000 ÷ 1.500 = 19.900 đ."
+      }
+    ]
+  },
+  {
+    "title": "Giá vốn sau hai lần mua",
+    "objective": "Tính giá vốn bình quân có phí và phân bổ giá vốn khi bán một phần cổ phiếu.",
+    "body": "Mỗi lần mua thêm cùng một mã, hãy cộng số tiền mua và phí của lần đó vào tổng giá vốn đang có. Chia tổng giá vốn mới cho số cổ phiếu đang giữ để tính giá vốn bình quân. Trong Danh mục, chỉ số này được ghi là Giá vốn TB.\n\nKhi bán một phần, TradeSim phân bổ tổng giá vốn theo tỷ lệ số cổ phiếu bán trên số đang giữ trước khi bán, rồi làm tròn đến đồng. Nếu giá vốn bình quân hiển thị đã được làm tròn, hãy dùng tổng giá vốn gốc để đối chiếu.",
+    "example": "Bạn mua 100 cổ phiếu giá 20.000 đ và sau đó mua thêm 200 cổ phiếu cùng mã giá 23.000 đ. Với phí mua 0,15%, bạn chi 2.003.000 đ ở lần đầu và 4.606.900 đ ở lần sau. Tổng giá vốn là 6.609.900 đ cho 300 cổ phiếu. Mỗi cổ phiếu có giá vốn bình quân 22.033 đ.",
+    "exercise": "Mở Danh mục và tìm cột Giá vốn TB. Với dữ liệu ví dụ, giả sử bán 100 trong 300 cổ phiếu. Tính giá vốn phần bán và phần còn giữ, sau đó cộng lại để kiểm tra với tổng ban đầu.",
+    "practice_route": "portfolio.index",
+    "quiz": [
+      {
+        "prompt": "Nếu chỉ tính tiền mua, chưa cộng phí, giá mua bình quân của 300 cổ phiếu là bao nhiêu?",
+        "choices": [
+          "22.000 đ",
+          "21.500 đ",
+          "23.000 đ"
+        ],
+        "correct": 0,
+        "explanation": "Tổng tiền mua là 100 × 20.000 + 200 × 23.000 = 6.600.000 đ. Chia cho 300 được 22.000 đ."
+      },
+      {
+        "prompt": "Phí mua làm tăng giá vốn bình quân thêm bao nhiêu trên mỗi cổ phiếu?",
+        "choices": [
+          "9.900 đ",
+          "49,5 đ",
+          "33 đ"
+        ],
+        "correct": 2,
+        "explanation": "Hai lần trả tổng cộng 3.000 + 6.900 = 9.900 đ tiền phí. Chia đều cho 300 cổ phiếu được 33 đ mỗi cổ phiếu."
+      },
+      {
+        "prompt": "Bán 100 trong 300 cổ phiếu trên, tổng giá vốn của phần còn giữ là bao nhiêu?",
+        "choices": [
+          "4.606.900 đ",
+          "4.406.600 đ",
+          "4.400.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "Phần còn lại chiếm 200/300 tổng số cổ phiếu. Giá vốn còn lại là 6.609.900 × 200 ÷ 300 = 4.406.600 đ."
+      }
+    ]
+  },
+  {
+    "title": "Đã bán có lãi, vì sao danh mục vẫn lỗ?",
+    "objective": "Tách lãi lỗ của phần đã bán và phần còn giữ để kiểm tra kết quả chung.",
+    "body": "Lãi lỗ đã thực hiện bằng tiền thực nhận khi bán trừ giá vốn của phần đã bán. Tiền thực nhận đã trừ phí và thuế bán mô phỏng. Lãi lỗ chưa thực hiện bằng giá trị hiện tại của phần còn giữ trừ giá vốn tương ứng. Khoản này còn thay đổi theo giá và chưa trừ phí, thuế bán dự kiến.\n\nCộng hai khoản theo đúng dấu để biết kết quả chung. Trong Tổng quan tài chính, bạn có thể đối chiếu tổng này với tiền mặt cộng giá trị cổ phiếu rồi trừ vốn đầu tư ròng.",
+    "example": "Bạn giữ 300 cổ phiếu cùng mã với tổng giá vốn 6.000.000 đ. Bạn bán 100 cổ phiếu và thực nhận 2.100.000 đ, lãi 100.000 đ. Khi giá về 19.400 đ, 200 cổ phiếu còn lại trị giá 3.880.000 đ, lỗ tạm tính 120.000 đ. Nếu đây là mã duy nhất và chưa có giao dịch khác, tổng kết quả là lỗ 20.000 đ.",
+    "exercise": "Mở Tổng quan tài chính. Ghi hai số Lãi/lỗ đã thực hiện và Lãi/lỗ chưa thực hiện, giữ nguyên dấu rồi cộng lại. Nếu cả hai đều bằng 0, thử thay giá hiện tại trong ví dụ bằng 19.500 đ và tính lại.",
+    "practice_route": "finance.index",
+    "quiz": [
+      {
+        "prompt": "Trong ví dụ, giá vốn của 100 cổ phiếu đã bán là bao nhiêu?",
+        "choices": [
+          "2.100.000 đ",
+          "2.000.000 đ",
+          "1.940.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "Giá vốn của phần bán là 6.000.000 × 100 ÷ 300 = 2.000.000 đ. Số tiền thực nhận sau bán là 2.100.000 đ."
+      },
+      {
+        "prompt": "Khi giá còn 19.400 đ, kết quả chung là bao nhiêu?",
+        "choices": [
+          "Lãi 100.000 đ",
+          "Lỗ 120.000 đ",
+          "Lỗ 20.000 đ"
+        ],
+        "correct": 2,
+        "explanation": "Phần đã bán lãi 100.000 đ, phần đang giữ lỗ 120.000 đ. Tổng cộng là −20.000 đ."
+      },
+      {
+        "prompt": "Giá tăng từ 19.400 đ lên 19.500 đ, không có thêm giao dịch. Kết quả chung thay đổi thế nào?",
+        "choices": [
+          "Về mức hòa vốn",
+          "Chuyển sang lãi 10.000 đ",
+          "Vẫn lỗ 20.000 đ"
+        ],
+        "correct": 0,
+        "explanation": "Chỉ 200 cổ phiếu đang giữ tăng giá trị, thêm 200 × 100 = 20.000 đ. Lãi đã thực hiện giữ nguyên nên tổng mới bằng 0."
+      }
+    ]
+  },
+  {
+    "title": "Lập kế hoạch đóng học phí đúng hạn",
+    "objective": "Tính số tiền cần để dành mỗi tháng và điều chỉnh kế hoạch khi một tháng góp ít hơn dự kiến.",
+    "body": "Giả sử bạn cần đóng học phí sau vài tháng. Ghi số tiền phải đóng, số đã dành riêng và số lần còn có thể góp trước hạn. Lấy khoản cần đóng trừ khoản đã có, rồi chia phần thiếu cho số lần góp còn lại. Bài tập giả định số tiền để dành không sinh lãi.\n\nCuối mỗi tháng, cập nhật bằng số tiền thực sự đã góp. Nếu góp thiếu, hãy chia lại phần còn thiếu cho các tháng còn lại. Trong bài tập này, tiền ảo ở TradeSim chỉ dùng để luyện phân biệt số dư và tiền khả dụng. Bạn không thể rút tiền ảo để đóng học phí.",
+    "example": "Cần 6.000.000 đ sau 4 tháng, bạn đã có 2.000.000 đ. Kế hoạch ban đầu là để dành 1.000.000 đ mỗi tháng. Tháng đầu bạn chỉ góp được 700.000 đ. Bạn còn thiếu 3.300.000 đ và còn 3 lần góp, nên mức mới là 1.100.000 đ mỗi tháng.",
+    "exercise": "Ghi kế hoạch trên giấy. Giả sử ba tháng cuối bạn chỉ có thể dành 900.000 đ mỗi tháng. Tính phần còn thiếu khi đến hạn. Mở Ví và dòng tiền, so sánh việc dành trước một khoản cho học phí với cách TradeSim giữ tiền cho một lệnh chờ.",
+    "practice_route": "wallet.index",
+    "quiz": [
+      {
+        "prompt": "Ở thời điểm bắt đầu, số tiền còn thiếu cho mục tiêu là bao nhiêu?",
+        "choices": [
+          "6.000.000 đ",
+          "2.000.000 đ",
+          "4.000.000 đ"
+        ],
+        "correct": 2,
+        "explanation": "Lấy 6.000.000 đ cần đóng trừ 2.000.000 đ đã dành riêng, còn 4.000.000 đ."
+      },
+      {
+        "prompt": "Sau tháng đầu góp 700.000 đ, mỗi tháng còn lại cần góp đều bao nhiêu để đủ tiền đúng hạn?",
+        "choices": [
+          "1.100.000 đ",
+          "825.000 đ",
+          "1.000.000 đ"
+        ],
+        "correct": 0,
+        "explanation": "Sau tháng đầu chỉ còn ba lần góp. Lấy 3.300.000 đ chia cho 3 được 1.100.000 đ."
+      },
+      {
+        "prompt": "Nếu mỗi tháng trong ba tháng cuối chỉ góp 900.000 đ, đến hạn bạn thiếu bao nhiêu?",
+        "choices": [
+          "300.000 đ",
+          "600.000 đ",
+          "900.000 đ"
+        ],
+        "correct": 1,
+        "explanation": "Tổng đã có là 2.000.000 + 700.000 + 3 × 900.000 = 5.400.000 đ. So với mục tiêu, còn thiếu 600.000 đ."
+      }
+    ]
+  },
+  {
+    "title": "Giảm 20% rồi tăng 20% có hòa vốn?",
+    "objective": "Tính kết quả qua nhiều kỳ và tìm tỷ lệ tăng cần thiết để trở về mức ban đầu.",
+    "body": "Phần trăm thay đổi mỗi kỳ được tính trên tài sản đầu kỳ đó. Sau một kỳ giảm, cùng một tỷ lệ tăng sẽ ứng với số tiền nhỏ hơn vì bạn đang tính trên số dư thấp hơn.\n\nHãy tính giá trị cuối từng kỳ rồi dùng nó làm điểm bắt đầu cho kỳ kế tiếp. Khi tài sản còn dương, lấy số tiền cần bù chia cho giá trị hiện tại rồi nhân 100 để biết tỷ lệ tăng cần thiết. Bài này giả sử không có điều chỉnh vốn và không phát sinh thêm chi phí.",
+    "example": "Một danh mục ảo trị giá 10.000.000 đ giảm 20% còn 8.000.000 đ. Kỳ sau tăng 20% trên 8.000.000 đ, tức tăng 1.600.000 đ. Tổng tài sản đạt 9.600.000 đ, vẫn thấp hơn ban đầu 400.000 đ. Tính từ đáy 8.000.000 đ, mức tăng để về 10.000.000 đ là 25%.",
+    "exercise": "Mở Tài chính và báo cáo, tìm một đoạn giảm trên biểu đồ Tổng tài sản theo ngày. Nếu chưa có dữ liệu, thử một danh mục từ 12 triệu giảm còn 9 triệu. Tính tỷ lệ giảm và tỷ lệ tăng cần thiết để trở về 12 triệu, làm tròn đến hai chữ số thập phân.",
+    "practice_route": "finance.index",
+    "quiz": [
+      {
+        "prompt": "Sau hai kỳ giảm 20% rồi tăng 20% trong ví dụ, tài sản thay đổi bao nhiêu so với lúc đầu?",
+        "choices": [
+          "Giảm 4%",
+          "Không đổi",
+          "Giảm 20%"
+        ],
+        "correct": 0,
+        "explanation": "Chênh lệch là −400.000 đ. Chia cho 10.000.000 đ ban đầu được −4%."
+      },
+      {
+        "prompt": "Vì sao từ 8 triệu phải tăng 25% mới về 10 triệu?",
+        "choices": [
+          "Vì 2 triệu bằng 25% của 10 triệu",
+          "Vì số tiền cần bù là 2 triệu trên nền 8 triệu",
+          "Vì phải cộng thêm 5% phí giao dịch"
+        ],
+        "correct": 1,
+        "explanation": "Tỷ lệ phục hồi dùng giá trị tại đáy làm mẫu số. Lấy 2 ÷ 8 × 100 = 25%."
+      },
+      {
+        "prompt": "Tài sản giảm từ 12 triệu còn 9 triệu. Tính từ 9 triệu, cần tăng khoảng bao nhiêu để về mức cũ?",
+        "choices": [
+          "25%",
+          "30%",
+          "33,33%"
+        ],
+        "correct": 2,
+        "explanation": "Cần tăng 3 triệu trên 9 triệu hiện có, tương đương 33,33%. Mức 25% là tỷ lệ giảm tính từ 12 triệu."
+      }
+    ]
+  },
+  {
+    "title": "Đọc báo cáo tháng khi vốn ảo thay đổi",
+    "objective": "Tách phần vốn do Admin điều chỉnh khỏi lãi lỗ để kiểm tra ROI trong kỳ.",
+    "body": "Trong Báo cáo tháng, TradeSim so sánh tổng tài sản và vốn đầu tư ròng tại cùng hai mốc chụp dữ liệu. Lấy vốn ròng cuối kỳ trừ vốn ròng đầu kỳ để tìm phần vốn thay đổi. Số này dương khi vốn tăng và âm khi vốn giảm.\n\nLấy tài sản cuối kỳ trừ tài sản đầu kỳ, rồi trừ phần vốn thay đổi. Khi tài sản đầu kỳ lớn hơn 0, chia kết quả vừa tính cho tài sản đầu kỳ rồi nhân 100 để ra tỷ suất sinh lời (ROI) trong kỳ. Nếu chưa đủ dữ liệu và báo cáo hiện dấu gạch ngang, hãy xem số ngày có ảnh chụp trước khi kết luận về hiệu suất.",
+    "example": "Đầu kỳ, tài sản là 10.000.000 đ. Admin tăng vốn ảo thêm 2.000.000 đ. Cuối kỳ, tài sản đạt 12.500.000 đ. Sau khi trừ 2.000.000 đ vốn tăng thêm, phần lãi là 500.000 đ. ROI trong kỳ bằng 500.000 ÷ 10.000.000 × 100 = 5%.",
+    "exercise": "Vào Tài chính và báo cáo, chọn Báo cáo tháng. Tìm tài sản đầu kỳ, cuối kỳ, ROI và số ngày có ảnh chụp. Thử tình huống ngược lại trên giấy với tài sản đầu kỳ 10 triệu, Admin giảm vốn 1 triệu và tài sản cuối kỳ 9,3 triệu.",
+    "practice_route": "finance.index",
+    "quiz": [
+      {
+        "prompt": "Trong ví dụ tăng vốn, 2.500.000 đ chênh lệch tài sản gồm những khoản nào?",
+        "choices": [
+          "2.500.000 đ lãi đầu tư",
+          "2.000.000 đ tăng vốn và 500.000 đ lãi",
+          "500.000 đ tăng vốn và 2.000.000 đ lãi"
+        ],
+        "correct": 1,
+        "explanation": "Phần tăng do Admin điều chỉnh vốn là 2.000.000 đ. Phần còn lại mới là kết quả đầu tư trong kỳ."
+      },
+      {
+        "prompt": "Trong ví dụ trên, TradeSim dùng số nào làm mẫu số để tính ROI trong kỳ?",
+        "choices": [
+          "12.500.000 đ",
+          "12.000.000 đ",
+          "10.000.000 đ"
+        ],
+        "correct": 2,
+        "explanation": "Báo cáo tháng lấy tài sản đầu kỳ làm mẫu số. Với lãi 500.000 đ, ROI là 5%."
+      },
+      {
+        "prompt": "Đầu kỳ có 10 triệu, Admin giảm vốn 1 triệu, cuối kỳ có 9,3 triệu. ROI trong kỳ bằng bao nhiêu?",
+        "choices": [
+          "−7%",
+          "+3%",
+          "−10%"
+        ],
+        "correct": 1,
+        "explanation": "Thay đổi vốn là −1 triệu. Kết quả là 9,3 − 10 − (−1) = 0,3 triệu. Chia 0,3 triệu cho 10 triệu được +3%."
+      }
+    ]
+  }
+]

@@ -35,7 +35,9 @@ Tài khoản Trader vào **Học tập** từ thanh bên hoặc trang Tổng qua
 
 Admin vào **Quản lý → Bài học và câu hỏi** để thêm, sửa, ẩn hoặc công bố bài. Thứ tự nhỏ hơn xuất hiện trước. Khi thay đổi đề hoặc lời giải, hệ thống giữ các lần làm cũ và chỉ tính tiến độ cho phiên bản mới. Đổi tiêu đề, thứ tự hoặc ẩn rồi mở lại bài giữ nguyên tiến độ.
 
-Khi nâng cấp bản đã cài đặt, chạy `php artisan migrate` để tạo hai bảng học tập và nạp một lần 8 bài mẫu từ `database/data/lessons-v1.json`. Không cần tạo lại cơ sở dữ liệu. Chạy `php artisan test --filter=LearningTest` để kiểm tra riêng chức năng này.
+Lộ trình mặc định có **18 bài, 54 câu hỏi**. Sau 8 bài nhập môn, 10 bài thực hành hướng dẫn đổi khung nến, kiểm tra lô và bước giá, đọc cảnh báo, tính tiền khả dụng, xử lý lệnh khớp từng phần, tính giá vốn, phân biệt lãi lỗ đã và chưa thực hiện, lập kế hoạch học phí, tính mức phục hồi và đọc báo cáo tháng khi vốn thay đổi.
+
+Khi nâng cấp, chạy `php artisan migrate`. Hệ thống giữ nguyên 8 bài cũ và các lượt làm, rồi thêm nội dung từ `database/data/lessons-v2.json`. Người đã hoàn thành 8/8 bài sẽ thấy 8/18 và có thể tiếp tục từ bài 9 nếu lộ trình chưa được tùy chỉnh. Không cần tạo lại cơ sở dữ liệu hay chạy lại seeder. Kiểm thử riêng bằng `php artisan test --filter=LearningTest`.
 
 Nội dung nhập môn tham khảo [Investor.gov về cổ phiếu](https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks), [phân bổ và đa dạng hóa](https://www.investor.gov/introduction-investing/getting-started/asset-allocation), [FINRA về ngân sách](https://syndication.finra.org/content/financial-tips-new-investors) và [cách đọc nến của Schwab](https://welcome.schwab.com/content/introduction-to-thinkorswim-web). Ví dụ đặt lệnh, phí và thuế dùng [quy tắc mô phỏng của TradeSim](docs/design/matching-rules.md).
 
